@@ -1,6 +1,6 @@
 {
   "name": "wealthscope-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "WealthScope · 个人资产全景（桌面版）",
   "main": "main.js",
   "scripts": {
