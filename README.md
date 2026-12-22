@@ -4,13 +4,33 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop · Data stays on your machine
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+---
+
+## 为什么选 WealthScope / Why WealthScope
+
+**中文**
+
+- **纯本地、零账号**：不上传云端、不联网、不用注册，财务数据只留在你的电脑里
+- **重启不丢数据**：写入磁盘文件，浏览器或应用重启后自动恢复，告别数据丢失
+- **双形态、数据互通**：网页版轻量启动，桌面版双击即用，两者共享同一份数据
+- **五维财务全景**：资产、负债、现金流、目标、交易一体呈现，净资产一目了然
+- **表单草稿自动恢复**：填一半关掉再打开，内容还在
+- **中文友好 + 国内镜像**：界面中文，打包走国内镜像，网络再差也能构建
+
+**English**
+
+- **Fully local, no account**: nothing is uploaded, no network, no sign-up — your financial data stays on your computer
+- **Survives restarts**: data is written to disk and restored automatically after a browser or app restart
+- **Two forms, one dataset**: a lightweight web app and a double-click desktop app sharing the same data
+- **Five-dimension overview**: assets, liabilities, cash flow, goals and transactions in one place
+- **Draft recovery**: pick up right where you left off, even after closing a form
+- **Chinese-friendly & China mirrors**: Chinese UI and domestic build mirrors for reliable packaging
 
 ---
 
 ## 简介 / Overview
-
-**中文**
 
 WealthScope 是一个注重隐私的本地个人资产管理工具。它以「资产 — 负债 — 现金流 — 目标 — 交易」五个维度构建个人财务全景，所有数据都存储在用户本机，不依赖任何云端服务，也不需要注册账号。
 
@@ -21,16 +41,7 @@ WealthScope 是一个注重隐私的本地个人资产管理工具。它以「�
 
 两种形态共享同一套数据读写逻辑，支持自动保存、表单草稿恢复、JSON 备份导入导出。数据文件落在本地磁盘，重启浏览器或应用都不会丢失。
 
-**English**
-
-WealthScope is a privacy-focused, fully local personal asset management tool. It builds a complete picture of your finances across five dimensions — assets, liabilities, cash flow, goals, and transactions — with all data stored on your machine, no cloud service, and no account required.
-
-It is available in two forms:
-
-- **Web app**: runs via a lightweight local Node server and opens in your browser
-- **Desktop app**: packaged with Electron — just double-click to launch in its own window
-
-Both forms share the same data layer, with auto-save, form draft recovery, and JSON backup import/export. Data is written to disk, so it survives browser or app restarts.
+> **English**: WealthScope is a privacy-focused, fully local personal asset management tool. It builds a complete picture of your finances across five dimensions — assets, liabilities, cash flow, goals, and transactions — with all data stored on your machine, no cloud service, and no account required. Available as a web app (lightweight local Node server) and a desktop app (Electron, double-click to launch), both sharing the same data layer with auto-save, draft recovery, and JSON backup import/export.
 
 ---
 
@@ -40,7 +51,7 @@ Both forms share the same data layer, with auto-save, form draft recovery, and J
 |------|---------|
 | 资产 / 负债分类管理，按类别聚合统计 | Asset & liability management with category-based aggregation |
 | 现金流月度记录与趋势图表 | Monthly cash flow tracking with trend charts |
-| 财务目标进度追踪 | Financial goal progress tracking |
+| 财务目标进度追踪（可增删改名称 / 金额 / 图标 / 颜色） | Financial goals with full edit/delete (name, amount, icon, color) |
 | 交易流水记录 | Transaction history logging |
 | 净资产、资产负债率等关键指标可视化 | Visualization of key metrics: net worth, debt ratio, etc. |
 | 自动保存 + 表单草稿恢复，数据落盘不丢失 | Auto-save and draft recovery with on-disk persistence |
@@ -59,15 +70,9 @@ Both forms share the same data layer, with auto-save, form draft recovery, and J
 ### 网页版 / Web App
 
 ```bash
-# 安装依赖（仅首次，或使用 npm run web 无需依赖）
 npm install
-
-# 启动本地服务
-npm run web
-# 或直接：node server.js
-
-# 浏览器打开
-# http://localhost:4173
+npm run web        # 或 node server.js
+# 浏览器打开 http://localhost:4173
 ```
 
 > 网页版通过 `http://` 访问，不要直接双击 `index.html`（`file://` 下无法调用本地数据接口）。
@@ -82,14 +87,11 @@ npm start
 ### 桌面版（打包）/ Desktop App (Build)
 
 ```bash
-# 生成 NSIS 安装包：dist/WealthScope-Setup-1.0.0.exe
-npm run dist
-
-# 生成免安装目录版：dist/win-unpacked/WealthScope.exe
-npm run dist:dir
+npm run dist       # NSIS 安装包
+npm run dist:dir   # 免安装目录版
 ```
 
-项目自带 `.npmrc` 配置了国内镜像（npm、Electron、electron-builder 二进制），在国内网络下也能顺利完成安装与打包。
+项目自带 `.npmrc` 配置了国内镜像（npm、Electron、electron-builder 二进制），在国内网络下也能顺利完成安装与打包。每次发布请递增 `package.json` 中的 `version`，避免新旧产物同名覆盖。
 
 ---
 
@@ -102,9 +104,7 @@ npm run dist:dir
 | 主数据 / Main data | `./wealthscope-data.json` | `%APPDATA%/wealthscope-desktop/wealthscope-data.json` |
 | 草稿 / Drafts | `./wealthscope-draft.json` | `%APPDATA%/wealthscope-desktop/wealthscope-draft.json` |
 
-浏览器 `localStorage` 仅作即时回退，真正的持久化由磁盘文件完成。每次保存会同时写入两处，重启浏览器或应用后从磁盘恢复。
-
-页面右上角提供「导出备份 / 导入备份」，可在网页版与桌面版之间迁移数据。
+浏览器 `localStorage` 仅作即时回退，真正的持久化由磁盘文件完成。每次保存会同时写入两处，重启浏览器或应用后从磁盘恢复。页面右上角提供「导出备份 / 导入备份」，可在网页版与桌面版之间迁移数据。
 
 ---
 
