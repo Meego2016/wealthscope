@@ -279,7 +279,7 @@
     <nav class="nav">
       <button class="nav-item" data-action="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>导出备份</button>
       <button class="nav-item" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>导入备份</button>
-      <button class="nav-item" data-action="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>重置示例</button>
+      <button class="nav-item" data-action="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>重置</button>
     </nav>
     <div class="side-foot">
       <div class="side-summary">
@@ -550,23 +550,22 @@
     return {asset,liability,net:asset-liability};
   }
 
-  // 确定性的历史走势因子（归一化到当前净资产）
-  const FACTORS=(function(){
-    let seed=2026;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
-    const arr=[];let v=.64;
-    for(let i=0;i<24;i++){
-      v+=.0138+(rnd()-.48)*.026;
-      arr.push(Math.max(.45,Math.min(1.03,v)));
-    }
-    arr[23]=1;
-    return arr;
-  })();
+  // 基于实际月度现金流反推净资产走势：末端锚定当前净资产，逐月扣除当月结余
   function history(range){
     const net=totals().net;
-    const start=24-range;
-    return FACTORS.slice(start).map((f,i)=>({
-      label:monthLabel(start+i),value:Math.round(net*f),full:monthLabelFull(start+i)
-    }));
+    const cf=data.cashflow.slice();
+    if(!cf.length) return [{label:'当月',value:Math.round(net),full:'当月'}];
+    const series=new Array(cf.length);
+    series[cf.length-1]=net;
+    for(let i=cf.length-2;i>=0;i--){
+      const next=cf[i+1];
+      series[i]=series[i+1]-((Number(next.income)||0)-(Number(next.expense)||0));
+    }
+    const start=Math.max(0,cf.length-range);
+    return series.slice(start).map((v,i)=>{
+      const m=cf[start+i].m||monthLabel(start+i);
+      return {label:m,value:Math.round(v),full:m};
+    });
   }
   const MONTH_NAMES=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   function monthLabel(idx){
@@ -585,7 +584,8 @@
     const vals=pts.map(p=>p.value);
     let min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
     const pad=(max-min)||max*.1||1;min-=pad*.22;max+=pad*.18;
-    const x=i=>L+i*(W-L-R)/(pts.length-1);
+    const span=Math.max(1,pts.length-1);
+    const x=i=>L+i*(W-L-R)/span;
     const y=v=>T+(max-v)/(max-min)*(H-T-B);
     let grid='';
     for(let i=0;i<4;i++){
@@ -615,7 +615,7 @@
       const box=svgEl.getBoundingClientRect();
       if(!box.width)return;
       const rx=(e.clientX-box.left)/box.width*W;
-      let i=Math.round((rx-L)/((W-L-R)/(pts.length-1)));
+      let i=Math.round((rx-L)/((W-L-R)/span));
       i=Math.max(0,Math.min(pts.length-1,i));
       const p=pts[i];
       const line=$('#hoverLine'),dot=$('#hoverDot');
@@ -672,7 +672,7 @@
 
   function render(){
     const t=totals();
-    const pts=history(24);const growth=(pts[23].value/pts[0].value-1)*100;
+    const pts=history(24);const base=pts[0].value;const growth=(pts.length>1&&base!==0)?(pts[pts.length-1].value/base-1)*100:0;
     $('#sideNetWorth').textContent=money(t.net);
     $('#sideDelta').innerHTML=ico(growth>=0?'up':'down',growth>=0?'#34d399':'#f87171',12)+' 近两年 +'+growth.toFixed(1)+'%';
     $('#netValue').textContent=money(t.net);
@@ -910,16 +910,29 @@
     const r=data.cashflow[idx];if(!r){toast('暂无可编辑的月份');return;}
     openModal('编辑 '+esc(r.m)+' 收支',monthForm(r),fd=>saveMonth(fd,idx),'保存修改');
   }
+  function localDateStr(d){
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function toDateInput(v){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return v;
+    const now=new Date();
+    if(v==='今天') return localDateStr(now);
+    if(v==='昨天'){now.setDate(now.getDate()-1);return localDateStr(now);}
+    const m=String(v||'').match(/(\d{1,2})月\s*(\d{1,2})日/);
+    if(m) return localDateStr(new Date(now.getFullYear(),Number(m[1])-1,Number(m[2])));
+    return localDateStr(now);
+  }
   function txForm(tx){
     tx=tx||{name:'',cat:'日常',date:'',amount:''};
     const cats=['收入','日常','投资','居住','转账','其他'];
     return '<div class="field"><label>交易名称</label><input name="name" required value="'+esc(tx.name)+'" placeholder="例如：工资入账"></div>'+
       '<div class="field-row"><div class="field"><label>类别</label><select name="cat">'+cats.map(c=>'<option'+(tx.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
-      '<div class="field"><label>日期</label><input name="date" value="'+esc(tx.date)+'" placeholder="例如：今天"></div></div>'+
+      '<div class="field"><label>日期</label><input name="date" type="date" value="'+esc(toDateInput(tx.date))+'"></div></div>'+
       '<div class="field"><label>金额（元，收入填正数、支出填负数）</label><input name="amount" type="number" step="0.01" required value="'+tx.amount+'" placeholder="例如：5000 或 -320"></div>';
   }
   function saveTx(fd,idx){
-    const row={name:fd.get('name').trim(),cat:fd.get('cat'),date:fd.get('date').trim(),amount:Number(fd.get('amount'))||0};
+    const dateVal=fd.get('date')||localDateStr(new Date());
+    const row={name:fd.get('name').trim(),cat:fd.get('cat'),date:dateVal,amount:Number(fd.get('amount'))||0};
     if(idx===null)data.transactions.push(row);else data.transactions[idx]=row;
     save();render();toast(idx===null?'已添加交易':'已更新交易');
   }
