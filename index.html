@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>WealthScope · 个人资产全景</title>
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --ink-2:#475569;
+    --ink-3:#94a3b8;
+    --line:#e8edf5;
+    --nav:#0b1220;
+    --nav-2:#141f33;
+    --brand:#2563eb;
+    --brand-2:#0ea5a4;
+    --up:#10b981;
+    --down:#ef4444;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px rgba(15,23,42,.05);
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  svg{display:block}
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:248px;flex:0 0 248px;background:var(--nav);color:#cbd5e1;
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40;
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:26px 22px 22px;color:#fff}
+  .brand-mark{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#3b82f6,#0ea5a4);box-shadow:0 6px 18px rgba(37,99,235,.35)
+  }
+  .brand-mark svg{width:20px;height:20px}
+  .brand-name{font-size:16px;font-weight:700;letter-spacing:.3px}
+  .brand-sub{font-size:10.5px;color:#64748b;letter-spacing:2px;margin-top:2px}
+  .side-label{font-size:10px;letter-spacing:2px;color:#475569;padding:14px 24px 8px;font-weight:700}
+  .nav{display:flex;flex-direction:column;gap:3px;padding:0 12px}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#94a3b8;
+    padding:11px 13px;border-radius:11px;font-size:13.5px;text-align:left;transition:.18s;
+  }
+  .nav-item svg{width:18px;height:18px;flex:0 0 18px}
+  .nav-item:hover{background:rgba(255,255,255,.05);color:#e2e8f0}
+  .nav-item.active{background:linear-gradient(90deg,rgba(37,99,235,.28),rgba(37,99,235,.08));color:#fff;font-weight:600}
+  .nav-item.active svg{color:#60a5fa}
+  .side-foot{margin-top:auto;padding:16px 14px 22px;border-top:1px solid rgba(255,255,255,.06)}
+  .side-summary{background:var(--nav-2);border:1px solid rgba(255,255,255,.06);border-radius:13px;padding:14px}
+  .side-summary .t{font-size:11px;color:#64748b}
+  .side-summary .v{font-size:19px;font-weight:700;color:#fff;margin-top:5px;letter-spacing:.2px}
+  .side-summary .d{font-size:11px;color:#34d399;margin-top:5px;display:flex;align-items:center;gap:4px}
+  .side-note{font-size:10.5px;color:#475569;text-align:center;margin-top:14px}
+
+  /* ---------- main ---------- */
+  .main{flex:1;min-width:0}
+  .topbar{
+    height:74px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;padding:0 32px;position:sticky;top:0;z-index:30;
+  }
+  .menu-btn{display:none;border:0;background:transparent;color:var(--ink);padding:6px}
+  .menu-btn svg{width:22px;height:22px}
+  .page-title{font-size:18px;font-weight:700;letter-spacing:-.2px}
+  .page-sub{font-size:12px;color:var(--ink-3);margin-top:3px}
+  .top-spacer{flex:1}
+  .icon-btn{
+    width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    display:grid;place-items:center;position:relative;transition:.16s
+  }
+  .icon-btn:hover{border-color:#cbd5e1;color:var(--brand)}
+  .icon-btn svg{width:17px;height:17px}
+  .save-state{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);white-space:nowrap}
+  .save-state i{width:6px;height:6px;border-radius:50%;background:var(--up);display:block}
+  .save-state.fail{color:var(--down)}
+  .save-state.fail i{background:var(--down)}
+  .dot{position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--down);border:1.5px solid #fff}
+  .avatar{
+    width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1e293b,#334155);color:#fff;
+    display:grid;place-items:center;font-size:12px;font-weight:700
+  }
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;padding:10px 15px;
+    background:linear-gradient(135deg,var(--brand),#1d4ed8);color:#fff;font-size:13px;font-weight:600;
+    box-shadow:0 6px 16px rgba(37,99,235,.22);transition:.18s
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(37,99,235,.3)}
+  .btn-primary svg{width:16px;height:16px}
+  .btn-ghost{
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:9px;padding:8px 12px;font-size:12.5px;transition:.15s
+  }
+  .btn-ghost:hover{border-color:#cbd5e1;color:var(--brand)}
+  .content{padding:26px 32px 46px;max-width:1500px;margin:0 auto}
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- cards & grid ---------- */
+  .grid{display:grid;gap:18px}
+  .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .span-2{grid-column:span 2}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;min-width:0}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+  .card-title{font-size:14.5px;font-weight:700;letter-spacing:-.1px}
+  .card-desc{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+  .section-gap{margin-bottom:18px}
+
+  /* net worth hero */
+  .hero{background:linear-gradient(145deg,#101b31,#1a2c4d);color:#fff;border:0;position:relative;overflow:hidden;padding:23px 24px 12px}
+  .hero::after{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.28),transparent 68%);right:-80px;top:-150px;pointer-events:none}
+  .hero .card-desc{color:#7f95b5}
+  .net-value{font-size:38px;font-weight:750;letter-spacing:-1.2px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+  .delta{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 9px;border-radius:20px}
+  .delta.up{color:#6ee7b7;background:rgba(16,185,129,.14)}
+  .delta.down{color:#fca5a5;background:rgba(239,68,68,.14)}
+  .delta svg{width:13px;height:13px}
+  .ranges{display:flex;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:10px}
+  .range{border:0;background:transparent;color:#93a6c4;font-size:11.5px;padding:5px 10px;border-radius:7px;transition:.15s}
+  .range:hover{color:#fff}
+  .range.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+  .chart-wrap{position:relative;margin-top:4px}
+  .chart-wrap svg{width:100%;height:auto;overflow:visible}
+  .chart-tip{
+    position:absolute;pointer-events:none;background:#0f172a;color:#fff;padding:8px 11px;border-radius:9px;font-size:11.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-50%,-118%);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5
+  }
+  .chart-tip b{display:block;font-size:14px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .chart-tip::after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0f172a;border-bottom:0}
+
+  /* stat cards */
+  .stat{display:flex;flex-direction:column;gap:10px}
+  .stat-top{display:flex;align-items:center;justify-content:space-between}
+  .stat-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+  .stat-ico svg{width:18px;height:18px}
+  .stat-label{font-size:12px;color:var(--ink-3)}
+  .stat-value{font-size:23px;font-weight:720;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+  .stat-foot{font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:5px}
+  .pos{color:var(--up)} .neg{color:var(--down)}
+  .mini-bar{height:5px;background:#eef2f7;border-radius:9px;overflow:hidden;margin-top:2px}
+  .mini-bar i{display:block;height:100%;border-radius:9px}
+
+  /* donut */
+  .donut-row{display:flex;align-items:center;gap:20px}
+  .donut{width:168px;height:168px;flex:0 0 168px;position:relative}
+  .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donut-center .l{font-size:10.5px;color:var(--ink-3)}
+  .donut-center .v{font-size:19px;font-weight:750;margin-top:3px;letter-spacing:-.4px}
+  .legend{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+  .legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+  .legend-dot{width:8px;height:8px;border-radius:3px;flex:0 0 8px}
+  .legend-name{color:var(--ink-2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legend-val{font-weight:650;font-variant-numeric:tabular-nums}
+  .legend-pct{color:var(--ink-3);width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* tables */
+  .table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .table th{text-align:left;font-size:10.5px;letter-spacing:.6px;color:var(--ink-3);font-weight:700;padding:0 10px 11px;border-bottom:1px solid var(--line)}
+  .table td{padding:12px 10px;border-bottom:1px solid #f1f4f9;vertical-align:middle}
+  .table tr:last-child td{border-bottom:0}
+  .table tbody tr{transition:background .14s}
+  .table tbody tr:hover{background:#f8fafc}
+  .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+  .asset-cell{display:flex;align-items:center;gap:11px;min-width:0}
+  .asset-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 34px}
+  .asset-ico svg{width:17px;height:17px}
+  .asset-name{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .asset-note{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .tag{display:inline-block;padding:4px 9px;border-radius:20px;font-size:10.5px;background:#f1f5f9;color:#64748b;white-space:nowrap}
+  .row-actions{display:flex;gap:5px;justify-content:flex-end;opacity:0;transition:.15s}
+  tr:hover .row-actions{opacity:1}
+  .mini-btn{width:27px;height:27px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-3);display:grid;place-items:center}
+  .mini-btn:hover{color:var(--brand);border-color:#bfdbfe}
+  .mini-btn.danger:hover{color:var(--down);border-color:#fecaca}
+  .mini-btn svg{width:14px;height:14px}
+  .empty{padding:30px;text-align:center;color:var(--ink-3);font-size:12px}
+
+  /* category bars */
+  .cat-list{display:flex;flex-direction:column;gap:15px}
+  .cat-item{display:grid;grid-template-columns:34px 1fr auto;gap:11px;align-items:center}
+  .cat-track{height:8px;background:#eef2f7;border-radius:9px;overflow:hidden;margin-top:6px}
+  .cat-track i{display:block;height:100%;border-radius:9px;transition:width .5s ease}
+  .cat-name{font-size:12.5px;font-weight:600}
+  .cat-sub{font-size:10.5px;color:var(--ink-3);margin-top:1px}
+  .cat-val{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .cat-pct{font-size:10.5px;color:var(--ink-3);text-align:right;margin-top:2px}
+
+  /* goals */
+  .goal-card{position:relative;overflow:hidden}
+  .goal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .goal-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+  .goal-ico svg{width:19px;height:19px}
+  .goal-pct-big{font-size:21px;font-weight:750;letter-spacing:-.5px}
+  .goal-name{font-size:13.5px;font-weight:700}
+  .goal-meta{font-size:11px;color:var(--ink-3);margin-top:4px}
+  .goal-bar{height:8px;background:#eef2f7;border-radius:9px;overflow:hidden;margin:15px 0 10px}
+  .goal-bar i{display:block;height:100%;border-radius:9px}
+  .goal-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink-3)}
+  .goal-foot b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+  .link-btn{border:0;background:transparent;color:var(--brand);font-size:11.5px;font-weight:600;padding:4px 0}
+  .link-btn:hover{text-decoration:underline}
+
+  /* cashflow bars */
+  .cf-legend{display:flex;gap:16px;font-size:11.5px;color:var(--ink-2)}
+  .cf-legend span{display:flex;align-items:center;gap:6px}
+  .cf-legend i{width:9px;height:9px;border-radius:3px;display:block}
+  .flow-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .flow-stat{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #f1f4f9;font-size:12.5px}
+  .flow-stat:last-child{border-bottom:0}
+  .flow-stat .l{color:var(--ink-2)}
+  .flow-stat .r{font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(8,15,28,.55);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:min(460px,100%);box-shadow:0 24px 70px rgba(0,0,0,.25);padding:24px;animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .modal-title{font-size:17px;font-weight:750}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+  .field input,.field select{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fbfcfe;outline:none;transition:.15s
+  }
+  .field input:focus,.field select:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.09);background:#fff}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+  .btn-danger{background:var(--down);box-shadow:none}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:11px;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:200}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:1180px){.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:980px){
+    .sidebar{position:fixed;left:-260px;transition:left .25s;box-shadow:20px 0 50px rgba(0,0,0,.25)}
+    .sidebar.open{left:0}
+    .menu-btn{display:grid}
+    .content{padding:20px}
+    .topbar{padding:0 20px}
+  }
+  @media(max-width:760px){
+    .g-2,.flow-grid{grid-template-columns:1fr}
+    .span-2{grid-column:span 1}
+    .donut-row{flex-direction:column;align-items:stretch}
+    .donut{margin:0 auto}
+    .net-value{font-size:30px}
+    .table .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/></svg></div>
+      <div><div class="brand-name">WealthScope</div><div class="brand-sub">资产全景</div></div>
+    </div>
+    <div class="side-label">工作台</div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>总览面板</button>
+      <button class="nav-item" data-view="assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>我的资产</button>
+      <button class="nav-item" data-view="cashflow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/></svg>现金流</button>
+      <button class="nav-item" data-view="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>财务目标</button>
+    </nav>
+    <div class="side-label">工具</div>
+    <nav class="nav">
+      <button class="nav-item" data-action="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>导出备份</button>
+      <button class="nav-item" data-action="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>导入备份</button>
+      <button class="nav-item" data-action="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>重置示例</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-summary">
+        <div class="t">当前净资产</div>
+        <div class="v" id="sideNetWorth">—</div>
+        <div class="d" id="sideDelta">—</div>
+      </div>
+      <div class="side-note">自动保存在此浏览器 · 可导出备份</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" data-action="menu" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div><div class="page-title" id="pageTitle">总览面板</div><div class="page-sub" id="pageSub">今天是 <span id="today"></span> · 你的资产态势一目了然</div></div>
+      <div class="top-spacer"></div>
+      <span class="save-state" id="saveStatus"><i></i>自动保存已开启</span>
+      <button class="icon-btn" data-action="export" aria-label="导出"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
+      <button class="icon-btn" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M10 21h4"/></svg><i class="dot"></i></button>
+      <div class="avatar">WS</div>
+      <button class="btn-primary" data-action="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加资产</button>
+    </header>
+
+    <div class="content">
+      <!-- ============ DASHBOARD ============ -->
+      <section class="view active" id="view-dashboard">
+        <div class="grid g-2 section-gap">
+          <div class="card hero">
+            <div class="card-head">
+              <div><div class="card-title">净资产走势</div><div class="card-desc">总资产减去总负债 · 按月统计</div></div>
+              <div class="ranges" id="ranges">
+                <button class="range" data-range="6">6个月</button>
+                <button class="range active" data-range="12">1年</button>
+                <button class="range" data-range="24">全部</button>
+              </div>
+            </div>
+            <div class="net-value" id="netValue">—</div>
+            <div id="netDelta"></div>
+            <div class="chart-wrap" id="netChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">资产配置</div><div class="card-desc">按资产类别分布</div></div></div>
+            <div class="donut-row">
+              <div class="donut" id="donutMain"></div>
+              <div class="legend" id="legendMain"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-4 section-gap" id="stats"></div>
+
+        <div class="grid g-2 section-gap">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">资产明细</div><div class="card-desc">按市值排序的前 5 项</div></div>
+              <button class="btn-ghost" data-view="assets">查看全部</button>
+            </div>
+            <div id="previewAssets"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">目标进度</div><div class="card-desc">离目标更近一步</div></div>
+              <button class="btn-ghost" data-view="goals">管理目标</button>
+            </div>
+            <div id="previewGoals"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">收支趋势</div><div class="card-desc">近 6 个月收入与支出对比</div></div><div class="cf-legend"><span><i style="background:#2563eb"></i>收入</span><span><i style="background:#f59e0b"></i>支出</span></div></div>
+          <div id="cashChartDash"></div>
+        </div>
+      </section>
+
+      <!-- ============ ASSETS ============ -->
+      <section class="view" id="view-assets">
+        <div class="grid g-2 section-gap">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">资产结构</div><div class="card-desc">各类资产占总资产比例</div></div></div>
+            <div id="categoryBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">资产负债概览</div><div class="card-desc">实时汇总</div></div></div>
+            <div id="assetSummary"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">全部账户与持仓</div><div class="card-desc">点击行右侧图标可编辑或删除</div></div>
+            <button class="btn-primary" data-action="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加条目</button>
+          </div>
+          <div id="assetTable"></div>
+        </div>
+      </section>
+
+      <!-- ============ CASHFLOW ============ -->
+      <section class="view" id="view-cashflow">
+        <div class="grid g-2 section-gap">
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">收支趋势</div><div class="card-desc">按月展示收入与支出对比</div></div><div class="cf-legend"><span><i style="background:#2563eb"></i>收入</span><span><i style="background:#f59e0b"></i>支出</span></div></div>
+            <div id="cashChartFull"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">本月收支</div><div class="card-desc">最新一个月的汇总</div></div><button class="btn-ghost" data-action="edit-month">编辑本月</button></div>
+            <div id="flowBreakdown"></div>
+          </div>
+        </div>
+        <div class="card section-gap">
+          <div class="card-head">
+            <div><div class="card-title">月度收支记录</div><div class="card-desc">可新增、修改或删除每个月的收入与支出</div></div>
+            <button class="btn-primary" data-action="add-month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加月份</button>
+          </div>
+          <div id="monthTable"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">最近交易</div><div class="card-desc">正数表示收入，负数表示支出</div></div>
+            <button class="btn-primary" data-action="add-tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加交易</button>
+          </div>
+          <div id="txTable"></div>
+        </div>
+      </section>
+
+      <!-- ============ GOALS ============ -->
+      <section class="view" id="view-goals">
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-head">
+            <div><div class="card-title">财务目标</div><div class="card-desc">设定目标金额，持续追踪完成度</div></div>
+            <button class="btn-primary" data-action="add-goal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建目标</button>
+          </div>
+          <div class="grid g-2" id="goalCards"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const ICONS = {
+    cash:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/>',
+    stocks:'<path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/>',
+    bonds:'<path d="M3 10h18L12 4 3 10z"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+    realestate:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
+    retirement:'<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>',
+    crypto:'<circle cx="12" cy="12" r="9"/><path d="M9 8h4a2 2 0 0 1 0 4H9zm0 4h4.5a2 2 0 0 1 0 4H9zm2-8v16"/>',
+    other:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    mortgage:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
+    credit:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    autoloan:'<path d="M5 17h14M4 17v-4l2-5h12l2 5v4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    otherdebt:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    edit:'<path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+    up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+    wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/>',
+    spending:'<path d="M4 7h16v13H4zM4 7l2-4h12l2 4M9 12h6"/>',
+    return:'<path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/>',
+    save:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    close:'<path d="M6 6l12 12M18 6L6 18"/>'
+  };
+  function ico(name,color,size){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="'+(color||'currentColor')+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '+(size?'width="'+size+'" height="'+size+'"':'')+'>'+(ICONS[name]||ICONS.other)+'</svg>';
+  }
+  function tint(hex,a){
+    const h=hex.replace('#','');const n=parseInt(h,16);
+    return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+  }
+
+  const CATS = {
+    asset:[
+      {key:'cash',name:'现金及存款',color:'#38bdf8'},
+      {key:'stocks',name:'股票与基金',color:'#6366f1'},
+      {key:'bonds',name:'债券',color:'#22d3ee'},
+      {key:'realestate',name:'房地产',color:'#f59e0b'},
+      {key:'retirement',name:'退休账户',color:'#10b981'},
+      {key:'crypto',name:'数字资产',color:'#a855f7'},
+      {key:'other',name:'其他资产',color:'#94a3b8'}
+    ],
+    liability:[
+      {key:'mortgage',name:'住房贷款',color:'#f87171'},
+      {key:'credit',name:'信用卡',color:'#fb923c'},
+      {key:'autoloan',name:'汽车贷款',color:'#e879f9'},
+      {key:'otherdebt',name:'其他负债',color:'#cbd5e1'}
+    ]
+  };
+  function catOf(side,key){
+    const list=CATS[side]||CATS.asset;
+    return list.find(c=>c.key===key)||{key:key,name:key,color:'#94a3b8'};
+  }
+
+  const DEFAULT_DATA = {
+    accounts:[
+      {id:'a1',side:'asset',cat:'cash',name:'招商银行 · 活期',note:'日常账户',value:186420},
+      {id:'a2',side:'asset',cat:'cash',name:'货币基金',note:'应急储备',value:128000},
+      {id:'a3',side:'asset',cat:'stocks',name:'沪深300指数基金',note:'长期定投',value:342800},
+      {id:'a4',side:'asset',cat:'stocks',name:'美股科技组合',note:'券商账户',value:218500},
+      {id:'a5',side:'asset',cat:'bonds',name:'国债与债券基金',note:'稳健配置',value:156000},
+      {id:'a6',side:'asset',cat:'realestate',name:'自住房产（估值）',note:'按市场估值',value:2680000},
+      {id:'a7',side:'asset',cat:'retirement',name:'养老金账户',note:'长期锁定',value:386000},
+      {id:'a8',side:'asset',cat:'crypto',name:'数字资产',note:'高风险配置',value:62400},
+      {id:'l1',side:'liability',cat:'mortgage',name:'住房贷款余额',note:'等额本息',value:1120000},
+      {id:'l2',side:'liability',cat:'credit',name:'信用卡待还款',note:'本月账单',value:12800},
+      {id:'l3',side:'liability',cat:'autoloan',name:'汽车贷款',note:'剩余 24 期',value:86500}
+    ],
+    cashflow:[
+      {m:'1月',income:45200,expense:23400},{m:'2月',income:46800,expense:25800},
+      {m:'3月',income:44100,expense:22100},{m:'4月',income:47900,expense:26900},
+      {m:'5月',income:46200,expense:24400},{m:'6月',income:48600,expense:21340}
+    ],
+    goals:[
+      {id:'g1',name:'应急基金',target:200000,current:168000,color:'#10b981',icon:'save'},
+      {id:'g2',name:'购房首付',target:800000,current:520000,color:'#6366f1',icon:'realestate'},
+      {id:'g3',name:'退休储备',target:2000000,current:386000,color:'#0ea5a4',icon:'retirement'},
+      {id:'g4',name:'年度旅行',target:100000,current:68000,color:'#f59e0b',icon:'target'}
+    ],
+    transactions:[
+      {name:'工资入账',cat:'收入',date:'今天',amount:48600},
+      {name:'指数基金定投',cat:'投资',date:'昨天',amount:-10000},
+      {name:'住房贷款还款',cat:'居住',date:'6月 18日',amount:-8920},
+      {name:'超市采购',cat:'日常',date:'6月 17日',amount:-826.5},
+      {name:'信用卡还款',cat:'转账',date:'6月 16日',amount:-12800}
+    ]
+  };
+
+  const STORE='wealthscope_v1';
+  let data;
+  try{
+    const raw=localStorage.getItem(STORE);
+    data=raw?JSON.parse(raw):JSON.parse(JSON.stringify(DEFAULT_DATA));
+    if(!data.accounts||!data.goals) throw new Error('bad');
+  }catch(e){ data=JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+  if(!Array.isArray(data.cashflow)) data.cashflow=JSON.parse(JSON.stringify(DEFAULT_DATA.cashflow));
+  if(!Array.isArray(data.transactions)) data.transactions=JSON.parse(JSON.stringify(DEFAULT_DATA.transactions));
+  function updateSaveStatus(ok){
+    const el=$('#saveStatus');if(!el)return;
+    el.classList.toggle('fail',!ok);
+    el.innerHTML='<i></i>'+(ok?'已保存 '+new Date().toLocaleTimeString('zh-CN',{hour12:false}):'保存失败');
+  }
+  // 本地存储即时回退；同时串行写入磁盘文件，重启浏览器也不会丢
+  let saveChain=Promise.resolve();
+  function save(){
+    try{localStorage.setItem(STORE,JSON.stringify(data));}catch(e){}
+    const snapshot=JSON.stringify(data);
+    saveChain=saveChain.then(()=>fetch('/api/data',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:snapshot
+    })).then(r=>{
+      if(!r.ok)throw new Error('save failed');
+      updateSaveStatus(true);
+    }).catch(()=>{updateSaveStatus(false);toast('保存到文件失败，请导出备份');});
+    return saveChain;
+  }
+
+  const $=s=>document.querySelector(s);
+  const money=n=>'¥'+Math.round(n).toLocaleString('zh-CN');
+  const compact=n=>n>=10000?'¥'+(n/10000).toFixed(n>=1000000?0:1)+'万':'¥'+Math.round(n).toLocaleString('zh-CN');
+
+  function totals(){
+    let asset=0,liability=0;
+    data.accounts.forEach(a=>{ if(a.side==='asset') asset+=Number(a.value)||0; else liability+=Number(a.value)||0; });
+    return {asset,liability,net:asset-liability};
+  }
+
+  // 确定性的历史走势因子（归一化到当前净资产）
+  const FACTORS=(function(){
+    let seed=2026;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+    const arr=[];let v=.64;
+    for(let i=0;i<24;i++){
+      v+=.0138+(rnd()-.48)*.026;
+      arr.push(Math.max(.45,Math.min(1.03,v)));
+    }
+    arr[23]=1;
+    return arr;
+  })();
+  function history(range){
+    const net=totals().net;
+    const start=24-range;
+    return FACTORS.slice(start).map((f,i)=>({
+      label:monthLabel(start+i),value:Math.round(net*f),full:monthLabelFull(start+i)
+    }));
+  }
+  const MONTH_NAMES=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  function monthLabel(idx){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(23-idx));
+    return (d.getMonth()+1)+'月';
+  }
+  function monthLabelFull(idx){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(23-idx));
+    return d.getFullYear()+'年'+(d.getMonth()+1)+'月';
+  }
+
+  /* ---------------- charts ---------------- */
+  function netChart(range){
+    const pts=history(range);
+    const W=760,H=250,L=52,R=14,T=18,B=32;
+    const vals=pts.map(p=>p.value);
+    let min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+    const pad=(max-min)||max*.1||1;min-=pad*.22;max+=pad*.18;
+    const x=i=>L+i*(W-L-R)/(pts.length-1);
+    const y=v=>T+(max-v)/(max-min)*(H-T-B);
+    let grid='';
+    for(let i=0;i<4;i++){
+      const gy=T+i*(H-T-B)/3;const gv=max-i*(max-min)/3;
+      grid+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="rgba(255,255,255,.08)" stroke-dasharray="4 5"/>';
+      grid+='<text x="'+(L-9)+'" y="'+(gy+4)+'" text-anchor="end" fill="#7f95b5" font-size="10">'+compact(gv)+'</text>';
+    }
+    const line=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.value).toFixed(1)).join(' ');
+    const area=line+' L'+x(pts.length-1).toFixed(1)+' '+(H-B)+' L'+L+' '+(H-B)+' Z';
+    let labels='';
+    const step=Math.ceil(pts.length/6);
+    pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) labels+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="#7f95b5" font-size="10">'+p.label+'</text>'; });
+    const last=pts[pts.length-1];
+    const svg='<svg viewBox="0 0 '+W+' '+H+'" id="netSvg">'+
+      '<defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".38"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>'+
+      grid+'<path d="'+area+'" fill="url(#areaG)"/>'+
+      '<path d="'+line+'" fill="none" stroke="#60a5fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'+
+      labels+
+      '<circle cx="'+x(pts.length-1)+'" cy="'+y(last.value)+'" r="5" fill="#fff" stroke="#60a5fa" stroke-width="3"/>'+
+      '<rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="transparent" id="hit"/>'+
+      '<g id="hoverG" style="display:none"><line id="hoverLine" y1="'+T+'" y2="'+(H-B)+'" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"/><circle id="hoverDot" r="5" fill="#fff" stroke="#93c5fd" stroke-width="3"/></g>'+
+      '</svg>';
+    $('#netChart').innerHTML=svg+'<div class="chart-tip" id="netTip"></div>';
+    const svgEl=$('#netSvg'),hit=$('#hit'),tip=$('#netTip'),g=$('#hoverG');
+    hit.addEventListener('mousemove',e=>{
+      if(!svgEl.isConnected||!hit.isConnected)return;
+      const box=svgEl.getBoundingClientRect();
+      if(!box.width)return;
+      const rx=(e.clientX-box.left)/box.width*W;
+      let i=Math.round((rx-L)/((W-L-R)/(pts.length-1)));
+      i=Math.max(0,Math.min(pts.length-1,i));
+      const p=pts[i];
+      const line=$('#hoverLine'),dot=$('#hoverDot');
+      if(!line||!dot)return;
+      line.setAttribute('x1',x(i));line.setAttribute('x2',x(i));
+      dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(p.value));
+      g.style.display='';
+      tip.innerHTML=p.full+'<b>'+money(p.value)+'</b>';
+      tip.style.left=(x(i)/W*100)+'%';tip.style.top=(y(p.value)/H*100)+'%';tip.style.opacity=1;
+    });
+    hit.addEventListener('mouseleave',()=>{if(g.isConnected)g.style.display='none';if(tip.isConnected)tip.style.opacity=0;});
+  }
+
+  function donut(el,items,total,centerLabel){
+    const R=64,C=2*Math.PI*R;
+    let acc=0,segs='';
+    items.forEach(it=>{
+      const frac=total>0?it.value/total:0;
+      const len=Math.max(0,frac*C-2);
+      segs+='<circle cx="90" cy="90" r="'+R+'" fill="none" stroke="'+it.color+'" stroke-width="19" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-acc)+'" stroke-linecap="butt"><title>'+it.name+' '+money(it.value)+'</title></circle>';
+      acc+=frac*C;
+    });
+    el.innerHTML='<svg viewBox="0 0 180 180"><circle cx="90" cy="90" r="'+R+'" fill="none" stroke="#eef2f7" stroke-width="19"/>'+segs+'</svg>'+
+      '<div class="donut-center"><div class="l">'+centerLabel+'</div><div class="v">'+compact(total)+'</div></div>';
+  }
+
+  function cashChart(el){
+    const rows=data.cashflow;const W=700,H=224,L=52,R=12,T=18,B=32;
+    const max=Math.max.apply(null,rows.map(r=>Math.max(r.income,r.expense)))*1.12||1;
+    const step=(W-L-R)/rows.length,bw=Math.min(22,step*.28);
+    let grid='';
+    for(let i=0;i<4;i++){
+      const gy=T+i*(H-T-B)/3,gv=max-i*max/3;
+      grid+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="#eef2f7" stroke-dasharray="4 5"/>'+
+            '<text x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end" fill="#94a3b8" font-size="10">'+compact(gv)+'</text>';
+    }
+    let bars='';
+    rows.forEach((r,i)=>{
+      const cx=L+step*i+step/2;
+      const hi=r.income/max*(H-T-B),he=r.expense/max*(H-T-B);
+      bars+='<rect x="'+(cx-bw-3)+'" y="'+(H-B-hi)+'" width="'+bw+'" height="'+hi+'" rx="4" fill="#2563eb"><title>'+r.m+' 收入 '+money(r.income)+'</title></rect>';
+      bars+='<rect x="'+(cx+3)+'" y="'+(H-B-he)+'" width="'+bw+'" height="'+he+'" rx="4" fill="#f59e0b"><title>'+r.m+' 支出 '+money(r.expense)+'</title></rect>';
+      bars+='<text x="'+cx+'" y="'+(H-9)+'" text-anchor="middle" fill="#94a3b8" font-size="10">'+r.m+'</text>';
+    });
+    el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+grid+bars+'</svg>';
+  }
+
+  /* ---------------- render ---------------- */
+  function allocation(){
+    const map={};
+    data.accounts.filter(a=>a.side==='asset').forEach(a=>{map[a.cat]=(map[a.cat]||0)+Number(a.value||0);});
+    return CATS.asset.filter(c=>map[c.key]>0).map(c=>({name:c.name,color:c.color,value:map[c.key]})).sort((a,b)=>b.value-a.value);
+  }
+
+  function render(){
+    const t=totals();
+    const pts=history(24);const growth=(pts[23].value/pts[0].value-1)*100;
+    $('#sideNetWorth').textContent=money(t.net);
+    $('#sideDelta').innerHTML=ico(growth>=0?'up':'down',growth>=0?'#34d399':'#f87171',12)+' 近两年 +'+growth.toFixed(1)+'%';
+    $('#netValue').textContent=money(t.net);
+    $('#netDelta').innerHTML='<span class="delta '+(growth>=0?'up':'down')+'">'+ico(growth>=0?'up':'down','currentColor',13)+(growth>=0?'+':'')+growth.toFixed(1)+'% · 近两年</span>';
+    netChart(Number(document.querySelector('.range.active').dataset.range));
+
+    const alloc=allocation();
+    donut($('#donutMain'),alloc,t.asset,'总资产');
+    $('#legendMain').innerHTML=alloc.slice(0,6).map(a=>'<div class="legend-item"><i class="legend-dot" style="background:'+a.color+'"></i><span class="legend-name">'+a.name+'</span><span class="legend-val">'+compact(a.value)+'</span><span class="legend-pct">'+(a.value/t.asset*100).toFixed(1)+'%</span></div>').join('');
+
+    const cf=data.cashflow[data.cashflow.length-1]||{m:'—',income:0,expense:0};
+    const saving=cf.income>0?(cf.income-cf.expense)/cf.income*100:0;
+    const avgExpense=data.cashflow.length?data.cashflow.reduce((s,r)=>s+(Number(r.expense)||0),0)/data.cashflow.length:0;
+    const stats=[
+      {label:'总资产',value:money(t.asset),foot:'共 '+data.accounts.filter(a=>a.side==='asset').length+' 项资产',icon:'wallet',color:'#2563eb',iconBg:'#eff6ff',bar:100,barColor:'#2563eb'},
+      {label:'总负债',value:money(t.liability),foot:'负债率 '+(t.asset?(t.liability/t.asset*100).toFixed(1):0)+'%',icon:'credit',color:'#ef4444',iconBg:'#fef2f2',bar:t.asset?Math.min(100,t.liability/t.asset*100):0,barColor:'#ef4444'},
+      {label:'本月净流入',value:money(cf.income-cf.expense),foot:'收入 '+compact(cf.income)+' · 支出 '+compact(cf.expense),icon:'spending',color:'#10b981',iconBg:'#ecfdf5',bar:saving,barColor:'#10b981'},
+      {label:'投资回报率',value:'+8.6%',foot:'年初至今 · 跑赢基准 2.1%',icon:'return',color:'#6366f1',iconBg:'#eef2ff',bar:72,barColor:'#6366f1'}
+    ];
+    $('#stats').innerHTML=stats.map(s=>'<div class="card stat"><div class="stat-top"><div class="stat-ico" style="background:'+s.iconBg+';color:'+s.color+'">'+ico(s.icon,s.color)+'</div><span class="stat-label">'+s.label+'</span></div><div class="stat-value">'+s.value+'</div><div class="mini-bar"><i style="width:'+s.bar+'%;background:'+s.barColor+'"></i></div><div class="stat-foot">'+s.foot+'</div></div>').join('');
+
+    const topAssets=data.accounts.filter(a=>a.side==='asset').sort((a,b)=>b.value-a.value).slice(0,5);
+    $('#previewAssets').innerHTML='<table class="table"><thead><tr><th>资产</th><th class="hide-sm">类别</th><th class="num">市值</th></tr></thead><tbody>'+
+      topAssets.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+a.name+'</div><div class="asset-note">'+a.note+'</div></div></div></td><td class="hide-sm"><span class="tag">'+c.name+'</span></td><td class="num">'+money(a.value)+'</td></tr>';}).join('')+'</tbody></table>';
+
+    $('#previewGoals').innerHTML=data.goals.slice(0,3).map(g=>goalRow(g)).join('');
+    cashChart($('#cashChartDash'));
+
+    // assets view
+    const catMap={};
+    data.accounts.filter(a=>a.side==='asset').forEach(a=>catMap[a.cat]=(catMap[a.cat]||0)+Number(a.value||0));
+    const maxCat=Math.max.apply(null,CATS.asset.map(c=>catMap[c.key]||0))||1;
+    $('#categoryBars').innerHTML='<div class="cat-list">'+CATS.asset.filter(c=>catMap[c.key]>0).sort((a,b)=>catMap[b.key]-catMap[a.key]).map(c=>'<div class="cat-item"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="cat-name">'+c.name+'</div><div class="cat-track"><i style="width:'+(catMap[c.key]/maxCat*100)+'%;background:'+c.color+'"></i></div></div><div><div class="cat-val">'+money(catMap[c.key])+'</div><div class="cat-pct">'+(catMap[c.key]/t.asset*100).toFixed(1)+'%</div></div></div>').join('')+'</div>';
+    $('#assetSummary').innerHTML=
+      '<div class="flow-stat"><span class="l">总资产</span><span class="r pos">'+money(t.asset)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">总负债</span><span class="r neg">'+money(t.liability)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">净资产</span><span class="r">'+money(t.net)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">资产负债率</span><span class="r">'+(t.asset?(t.liability/t.asset*100).toFixed(1):0)+'%</span></div>'+
+      '<div class="flow-stat"><span class="l">资产 / 负债比</span><span class="r">'+(t.liability?(t.asset/t.liability).toFixed(2):'—')+' : 1</span></div>';
+    $('#assetTable').innerHTML=accountTable(false);
+
+    // cashflow view
+    cashChart($('#cashChartFull'));
+    $('#flowBreakdown').innerHTML=
+      '<div class="flow-stat"><span class="l">本月收入</span><span class="r pos">'+money(cf.income)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">本月支出</span><span class="r neg">'+money(cf.expense)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">净现金流</span><span class="r">'+money(cf.income-cf.expense)+'</span></div>'+
+      '<div class="flow-stat"><span class="l">储蓄率</span><span class="r">'+saving.toFixed(1)+'%</span></div>'+
+      '<div class="flow-stat"><span class="l">月均支出（全部记录）</span><span class="r">'+money(avgExpense)+'</span></div>';
+    $('#monthTable').innerHTML=data.cashflow.length?('<table class="table"><thead><tr><th>月份</th><th class="num">收入</th><th class="num">支出</th><th class="num">净额</th><th class="num" style="width:80px">操作</th></tr></thead><tbody>'+
+      data.cashflow.map((r,i)=>'<tr><td><div class="asset-name">'+esc(r.m)+'</div></td><td class="num pos">'+money(r.income)+'</td><td class="num neg">'+money(r.expense)+'</td><td class="num">'+money(r.income-r.expense)+'</td><td><div class="row-actions" style="opacity:1"><button class="mini-btn" data-action="edit-month-idx" data-id="'+i+'" title="编辑">'+ico('edit')+'</button><button class="mini-btn danger" data-action="del-month" data-id="'+i+'" title="删除">'+ico('trash')+'</button></div></td></tr>').join('')+'</tbody></table>'):'<div class="empty">还没有月度记录，点击「添加月份」开始</div>';
+    $('#txTable').innerHTML=data.transactions.length?('<table class="table"><thead><tr><th>交易</th><th class="hide-sm">类别</th><th class="hide-sm">日期</th><th class="num">金额</th><th class="num" style="width:80px">操作</th></tr></thead><tbody>'+
+      data.transactions.map((tx,i)=>'<tr><td><div class="asset-name">'+esc(tx.name)+'</div></td><td class="hide-sm"><span class="tag">'+esc(tx.cat)+'</span></td><td class="hide-sm" style="color:var(--ink-3)">'+esc(tx.date)+'</td><td class="num '+(tx.amount>=0?'pos':'neg')+'">'+(tx.amount>=0?'+':'-')+money(Math.abs(tx.amount))+'</td><td><div class="row-actions" style="opacity:1"><button class="mini-btn" data-action="edit-tx" data-id="'+i+'" title="编辑">'+ico('edit')+'</button><button class="mini-btn danger" data-action="del-tx" data-id="'+i+'" title="删除">'+ico('trash')+'</button></div></td></tr>').join('')+'</tbody></table>'):'<div class="empty">还没有交易记录，点击「添加交易」开始</div>';
+
+    // goals view
+    $('#goalCards').innerHTML=data.goals.map(g=>goalCard(g)).join('');
+  }
+
+  function goalRow(g){
+    const p=Math.min(100,Math.round(g.current/g.target*100));
+    return '<div style="padding:12px 0;border-bottom:1px solid #f1f4f9"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px;min-width:0"><div class="asset-ico" style="background:'+tint(g.color,.12)+';color:'+g.color+'">'+ico(g.icon||'target',g.color)+'</div><div><div class="asset-name">'+g.name+'</div><div class="asset-note">目标 '+money(g.target)+'</div></div></div><b style="font-size:13px;color:'+g.color+'">'+p+'%</b></div><div class="mini-bar" style="margin-top:9px"><i style="width:'+p+'%;background:'+g.color+'"></i></div></div>';
+  }
+  function goalCard(g){
+    const p=Math.min(100,Math.round(g.current/g.target*100));
+    return '<div class="card goal-card"><div class="goal-top"><div class="goal-ico" style="background:'+tint(g.color,.12)+';color:'+g.color+'">'+ico(g.icon||'target',g.color)+'</div><div class="goal-pct-big" style="color:'+g.color+'">'+p+'%</div></div>'+
+      '<div class="goal-name">'+g.name+'</div><div class="goal-meta">已完成 '+money(g.current)+' / 目标 '+money(g.target)+'</div>'+
+      '<div class="goal-bar"><i style="width:'+p+'%;background:linear-gradient(90deg,'+tint(g.color,.65)+','+g.color+')"></i></div>'+
+      '<div class="goal-foot"><span>还差 <b>'+money(Math.max(0,g.target-g.current))+'</b></span><button class="link-btn" data-action="goal-update" data-id="'+g.id+'">更新进度</button></div></div>';
+  }
+  function accountTable(preview){
+    const groups=[{side:'asset',title:'资产'},{side:'liability',title:'负债'}];
+    let html='';
+    groups.forEach(grp=>{
+      const rows=data.accounts.filter(a=>a.side===grp.side).sort((a,b)=>b.value-a.value);
+      html+='<div style="padding:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--ink-3)">'+grp.title+' · '+rows.length+' 项</div>';
+      if(!rows.length){html+='<div class="empty">暂无记录，点击右上角添加</div>';return;}
+      html+='<table class="table"><thead><tr><th>名称</th><th class="hide-sm">类别</th><th class="num">金额</th><th class="num" style="width:80px">操作</th></tr></thead><tbody>'+
+        rows.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+a.name+'</div><div class="asset-note">'+a.note+'</div></div></div></td><td class="hide-sm"><span class="tag">'+c.name+'</span></td><td class="num '+(a.side==='liability'?'neg':'')+'">'+money(a.value)+'</td><td><div class="row-actions"><button class="mini-btn" data-action="edit" data-id="'+a.id+'" title="编辑">'+ico('edit')+'</button><button class="mini-btn danger" data-action="del" data-id="'+a.id+'" title="删除">'+ico('trash')+'</button></div></td></tr>';}).join('')+'</tbody></table>';
+    });
+    return html;
+  }
+
+  /* ---------------- modal & actions ---------------- */
+  const overlay=$('#overlay');
+  // 表单草稿：本地缓存 + 磁盘文件，重启浏览器后仍可恢复
+  const DRAFT_STORE='wealthscope_draft_v1';
+  let draftCache={};
+  function getDrafts(){return draftCache;}
+  function writeDrafts(d){
+    draftCache=d;
+    try{localStorage.setItem(DRAFT_STORE,JSON.stringify(d));}catch(e){}
+    fetch('/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
+  }
+  function openModal(title,body,onSubmit,submitText,danger,draftKey){
+    overlay.innerHTML='<div class="modal"><div class="modal-head"><div class="modal-title">'+title+'</div><button class="mini-btn" data-action="close-modal">'+ico('close')+'</button></div>'+
+      '<form id="modalForm">'+body+'<div class="modal-foot"><button type="button" class="btn-ghost" data-action="close-modal">取消</button><button type="submit" class="btn-primary'+(danger?' btn-danger':'')+'">'+(submitText||'保存')+'</button></div></form></div>';
+    overlay.classList.add('show');
+    const form=$('#modalForm');
+    let draftTimer;
+    if(draftKey){
+      const saved=getDrafts()[draftKey];
+      const queueDraft=()=>{
+        clearTimeout(draftTimer);
+        draftTimer=setTimeout(()=>{
+          const d={};new FormData(form).forEach((v,k)=>d[k]=v);
+          const all=getDrafts();all[draftKey]=d;writeDrafts(all);
+        },300);
+      };
+      if(saved){
+        // 资产表单的类别选项随类型变化，先按草稿类型重建再回填
+        const sideEl=form.elements['side'],catEl=form.elements['cat'];
+        if(sideEl&&catEl&&saved.side&&CATS[saved.side]){
+          catEl.innerHTML=CATS[saved.side].map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');
+        }
+        Object.entries(saved).forEach(([k,v])=>{
+          const el=form.elements[k];if(!el)return;
+          if(el.type==='checkbox')el.checked=!!v;else el.value=v;
+        });
+        const clearBtn=document.createElement('button');
+        clearBtn.type='button';clearBtn.className='btn-ghost';
+        clearBtn.style.marginRight='auto';clearBtn.textContent='清空草稿';
+        clearBtn.addEventListener('click',()=>{
+          clearTimeout(draftTimer);
+          const all=getDrafts();delete all[draftKey];writeDrafts(all);
+          form.reset();
+          const s=form.elements['side'],c=form.elements['cat'];
+          if(s&&c&&CATS[s.value])c.innerHTML=CATS[s.value].map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');
+          clearBtn.remove();toast('草稿已清空');
+        });
+        form.querySelector('.modal-foot').prepend(clearBtn);
+      }
+      form.addEventListener('input',queueDraft);
+      form.addEventListener('change',queueDraft);
+    }
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      if(draftKey){
+        clearTimeout(draftTimer);
+        const all=getDrafts();delete all[draftKey];writeDrafts(all);
+      }
+      onSubmit(new FormData(e.target));
+      closeModal();
+    });
+    setTimeout(()=>{const f=overlay.querySelector('input,select');if(f)f.focus();},40);
+  }
+  function closeModal(){overlay.classList.remove('show');overlay.innerHTML='';}
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
+
+  let toastTimer;
+  function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+
+  function assetForm(a){
+    a=a||{side:'asset',cat:'cash',name:'',note:'',value:''};
+    const opts=side=>CATS[side].map(c=>'<option value="'+c.key+'"'+(a.cat===c.key?' selected':'')+'>'+c.name+'</option>').join('');
+    return '<div class="field"><label>名称</label><input name="name" required value="'+esc(a.name)+'" placeholder="例如：指数基金账户"></div>'+
+      '<div class="field-row"><div class="field"><label>类型</label><select name="side" id="fSide"><option value="asset"'+(a.side==='asset'?' selected':'')+'>资产</option><option value="liability"'+(a.side==='liability'?' selected':'')+'>负债</option></select></div>'+
+      '<div class="field"><label>类别</label><select name="cat" id="fCat">'+opts(a.side)+'</select></div></div>'+
+      '<div class="field-row"><div class="field"><label>金额（元）</label><input name="value" type="number" min="0" step="0.01" required value="'+a.value+'" placeholder="0.00"></div>'+
+      '<div class="field"><label>备注</label><input name="note" value="'+esc(a.note)+'" placeholder="选填"></div></div>';
+  }
+  function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function bindSideSelect(){
+    const s=$('#fSide'),c=$('#fCat');if(!s||!c)return;
+    s.addEventListener('change',()=>{c.innerHTML=CATS[s.value].map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');});
+  }
+  function editAsset(id){
+    const a=data.accounts.find(x=>x.id===id);if(!a)return;
+    openModal('编辑条目',assetForm(a),fd=>{
+      a.name=fd.get('name').trim();a.side=fd.get('side');a.cat=fd.get('cat');
+      a.value=Number(fd.get('value'))||0;a.note=fd.get('note').trim();
+      save();render();toast('已更新条目');
+    },'保存修改');
+    bindSideSelect();
+  }
+  function addAsset(){
+    openModal('添加资产 / 负债',assetForm(),fd=>{
+      data.accounts.push({id:'id'+Date.now(),name:fd.get('name').trim(),side:fd.get('side'),cat:fd.get('cat'),value:Number(fd.get('value'))||0,note:fd.get('note').trim()});
+      save();render();toast('已添加条目');
+    },'添加',false,'asset-new');
+    bindSideSelect();
+  }
+  function addGoal(){
+    const body='<div class="field"><label>目标名称</label><input name="name" required placeholder="例如：换新电脑"></div>'+
+      '<div class="field-row"><div class="field"><label>目标金额（元）</label><input name="target" type="number" min="1" required placeholder="100000"></div>'+
+      '<div class="field"><label>当前金额（元）</label><input name="current" type="number" min="0" value="0"></div></div>'+
+      '<div class="field"><label>图标颜色</label><select name="color"><option value="#6366f1">靛蓝</option><option value="#10b981">绿色</option><option value="#f59e0b">橙色</option><option value="#a855f7">紫色</option><option value="#0ea5a4">青色</option></select></div>';
+    openModal('新建财务目标',body,fd=>{
+      data.goals.push({id:'g'+Date.now(),name:fd.get('name').trim(),target:Number(fd.get('target'))||1,current:Number(fd.get('current'))||0,color:fd.get('color'),icon:'target'});
+      save();render();toast('目标已创建');
+    },'创建目标',false,'goal-new');
+  }
+  function updateGoal(id){
+    const g=data.goals.find(x=>x.id===id);if(!g)return;
+    openModal('更新「'+esc(g.name)+'」进度','<div class="field"><label>当前已积累金额（元）</label><input name="current" type="number" min="0" required value="'+g.current+'"></div><p style="font-size:11.5px;color:var(--ink-3);margin:0">目标金额：'+money(g.target)+'</p>',fd=>{
+      g.current=Number(fd.get('current'))||0;save();render();toast('进度已更新');
+    },'更新');
+  }
+  function monthForm(r){
+    r=r||{m:'',income:'',expense:''};
+    return '<div class="field"><label>月份</label><input name="m" required value="'+esc(r.m)+'" placeholder="例如：7月"></div>'+
+      '<div class="field-row"><div class="field"><label>收入（元）</label><input name="income" type="number" min="0" step="0.01" required value="'+r.income+'" placeholder="0.00"></div>'+
+      '<div class="field"><label>支出（元）</label><input name="expense" type="number" min="0" step="0.01" required value="'+r.expense+'" placeholder="0.00"></div></div>';
+  }
+  function saveMonth(fd,idx){
+    const row={m:fd.get('m').trim(),income:Number(fd.get('income'))||0,expense:Number(fd.get('expense'))||0};
+    if(idx===null)data.cashflow.push(row);else data.cashflow[idx]=row;
+    save();render();toast(idx===null?'已添加月份':'已更新收支');
+  }
+  function addMonth(){openModal('添加月度收支',monthForm(),fd=>saveMonth(fd,null),'添加',false,'month-new');}
+  function editMonth(idx){
+    const r=data.cashflow[idx];if(!r){toast('暂无可编辑的月份');return;}
+    openModal('编辑 '+esc(r.m)+' 收支',monthForm(r),fd=>saveMonth(fd,idx),'保存修改');
+  }
+  function txForm(tx){
+    tx=tx||{name:'',cat:'日常',date:'',amount:''};
+    const cats=['收入','日常','投资','居住','转账','其他'];
+    return '<div class="field"><label>交易名称</label><input name="name" required value="'+esc(tx.name)+'" placeholder="例如：工资入账"></div>'+
+      '<div class="field-row"><div class="field"><label>类别</label><select name="cat">'+cats.map(c=>'<option'+(tx.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label>日期</label><input name="date" value="'+esc(tx.date)+'" placeholder="例如：今天"></div></div>'+
+      '<div class="field"><label>金额（元，收入填正数、支出填负数）</label><input name="amount" type="number" step="0.01" required value="'+tx.amount+'" placeholder="例如：5000 或 -320"></div>';
+  }
+  function saveTx(fd,idx){
+    const row={name:fd.get('name').trim(),cat:fd.get('cat'),date:fd.get('date').trim(),amount:Number(fd.get('amount'))||0};
+    if(idx===null)data.transactions.push(row);else data.transactions[idx]=row;
+    save();render();toast(idx===null?'已添加交易':'已更新交易');
+  }
+  function addTx(){openModal('添加交易',txForm(),fd=>saveTx(fd,null),'添加',false,'tx-new');}
+  function editTx(idx){
+    const tx=data.transactions[idx];if(!tx)return;
+    openModal('编辑交易',txForm(tx),fd=>saveTx(fd,idx),'保存修改');
+  }
+  function importBackup(){$('#importFile').click();}
+  $('#importFile').addEventListener('change',e=>{
+    const file=e.target.files&&e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const parsed=JSON.parse(reader.result);
+        if(!parsed||!Array.isArray(parsed.accounts)||!Array.isArray(parsed.goals))throw new Error('文件格式不正确');
+        const base=JSON.parse(JSON.stringify(DEFAULT_DATA));
+        data=Object.assign(base,parsed);
+        if(!Array.isArray(data.cashflow))data.cashflow=base.cashflow;
+        if(!Array.isArray(data.transactions))data.transactions=base.transactions;
+        save();render();toast('备份已导入');
+      }catch(err){toast('导入失败：'+err.message);}
+      e.target.value='';
+    };
+    reader.readAsText(file);
+  });
+
+  function exportData(){
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wealthscope-data.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('数据已导出');
+  }
+
+  document.addEventListener('click',e=>{
+    const nav=e.target.closest('[data-view]');
+    if(nav){switchView(nav.dataset.view);return;}
+    const range=e.target.closest('[data-range]');
+    if(range){
+      document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));
+      range.classList.add('active');netChart(Number(range.dataset.range));return;
+    }
+    const btn=e.target.closest('[data-action]');if(!btn)return;
+    const act=btn.dataset.action,id=btn.dataset.id;
+    if(act==='menu') $('#sidebar').classList.toggle('open');
+    else if(act==='add') addAsset();
+    else if(act==='edit') editAsset(id);
+    else if(act==='del'){
+      const a=data.accounts.find(x=>x.id===id);if(!a)return;
+      openModal('删除条目','<p style="font-size:13px;color:var(--ink-2);margin:0">确定删除「'+esc(a.name)+'」吗？此操作不可撤销。</p>',()=>{
+        data.accounts=data.accounts.filter(x=>x.id!==id);save();render();toast('已删除条目');
+      },'确认删除',true);
+    }
+    else if(act==='add-goal') addGoal();
+    else if(act==='goal-update') updateGoal(id);
+    else if(act==='edit-month') editMonth(data.cashflow.length-1);
+    else if(act==='add-month') addMonth();
+    else if(act==='edit-month-idx') editMonth(Number(id));
+    else if(act==='del-month'){
+      const idx=Number(id),r=data.cashflow[idx];if(!r)return;
+      openModal('删除月份','<p style="font-size:13px;color:var(--ink-2);margin:0">确定删除「'+esc(r.m)+'」的收支记录吗？此操作不可撤销。</p>',()=>{
+        data.cashflow.splice(idx,1);save();render();toast('已删除月份');
+      },'确认删除',true);
+    }
+    else if(act==='add-tx') addTx();
+    else if(act==='edit-tx') editTx(Number(id));
+    else if(act==='del-tx'){
+      const idx=Number(id),tx=data.transactions[idx];if(!tx)return;
+      openModal('删除交易','<p style="font-size:13px;color:var(--ink-2);margin:0">确定删除「'+esc(tx.name)+'」吗？此操作不可撤销。</p>',()=>{
+        data.transactions.splice(idx,1);save();render();toast('已删除交易');
+      },'确认删除',true);
+    }
+    else if(act==='export') exportData();
+    else if(act==='import') importBackup();
+    else if(act==='reset'){
+      openModal('重置为示例数据','<p style="font-size:13px;color:var(--ink-2);margin:0">这将清除你当前的所有修改，恢复初始示例数据。</p>',()=>{
+        data=JSON.parse(JSON.stringify(DEFAULT_DATA));save();render();toast('已恢复示例数据');
+      },'确认重置',true);
+    }
+    else if(act==='close-modal') closeModal();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+  function switchView(v){
+    document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
+    document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+    const titles={dashboard:'总览面板',assets:'我的资产',cashflow:'现金流',goals:'财务目标'};
+    $('#pageTitle').textContent=titles[v]||'总览面板';
+    $('#sidebar').classList.remove('open');
+    if(v==='cashflow'){cashChart($('#cashChartFull'));}
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  const d=new Date();
+  $('#today').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  render();
+  // 草稿也从磁盘恢复（填一半时重启浏览器不会丢）
+  fetch('/api/draft',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(saved=>{
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+      draftCache=saved;
+      try{localStorage.setItem(DRAFT_STORE,JSON.stringify(saved));}catch(e){}
+    }
+  }).catch(()=>{});
+  // 以磁盘文件为准恢复（localStorage 在浏览器重启后可能被清空）
+  fetch('/api/data',{cache:'no-store'})
+    .then(r=>r.ok?r.json():null)
+    .then(server=>{
+      if(server&&Array.isArray(server.accounts)&&Array.isArray(server.goals)){
+        data=server;
+        if(!Array.isArray(data.cashflow))data.cashflow=JSON.parse(JSON.stringify(DEFAULT_DATA.cashflow));
+        if(!Array.isArray(data.transactions))data.transactions=JSON.parse(JSON.stringify(DEFAULT_DATA.transactions));
+        try{localStorage.setItem(STORE,JSON.stringify(data));}catch(e){}
+        render();updateSaveStatus(true);
+      }else{
+        save(); // 磁盘上还没有数据，把当前数据写过去
+      }
+    })
+    .catch(()=>{updateSaveStatus(false);toast('无法连接本地存储服务，数据仅保存在当前浏览器');});
+})();
+</script>
+</body>
+</html>

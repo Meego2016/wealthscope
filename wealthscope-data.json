@@ -1,0 +1,104 @@
+{
+  "accounts": [
+    {
+      "id": "a1",
+      "side": "asset",
+      "cat": "cash",
+      "name": "民生银行 · 活期",
+      "note": "日常账户",
+      "value": 2100
+    },
+    {
+      "id": "a2",
+      "side": "asset",
+      "cat": "cash",
+      "name": "货币基金",
+      "note": "应急储备",
+      "value": 0
+    },
+    {
+      "id": "a3",
+      "side": "asset",
+      "cat": "stocks",
+      "name": "沪深300指数基金",
+      "note": "长期定投",
+      "value": 0
+    },
+    {
+      "id": "a4",
+      "side": "asset",
+      "cat": "stocks",
+      "name": "美股指数基金",
+      "note": "券商账户",
+      "value": 5419
+    },
+    {
+      "id": "a5",
+      "side": "asset",
+      "cat": "bonds",
+      "name": "国债与债券基金",
+      "note": "稳健配置",
+      "value": 10000
+    },
+    {
+      "id": "a6",
+      "side": "asset",
+      "cat": "realestate",
+      "name": "自住房产（估值）",
+      "note": "按市场估值",
+      "value": 2549191.68
+    },
+    {
+      "id": "a7",
+      "side": "asset",
+      "cat": "retirement",
+      "name": "养老金账户",
+      "note": "长期锁定",
+      "value": 71361.68
+    },
+    {
+      "id": "a8",
+      "side": "asset",
+      "cat": "crypto",
+      "name": "数字资产",
+      "note": "高风险配置",
+      "value": 0
+    }
+  ],
+  "cashflow": [],
+  "goals": [
+    {
+      "id": "g1",
+      "name": "应急基金",
+      "target": 200000,
+      "current": 168000,
+      "color": "#10b981",
+      "icon": "save"
+    },
+    {
+      "id": "g2",
+      "name": "购房首付",
+      "target": 800000,
+      "current": 520000,
+      "color": "#6366f1",
+      "icon": "realestate"
+    },
+    {
+      "id": "g3",
+      "name": "退休储备",
+      "target": 2000000,
+      "current": 386000,
+      "color": "#0ea5a4",
+      "icon": "retirement"
+    },
+    {
+      "id": "g4",
+      "name": "年度旅行",
+      "target": 100000,
+      "current": 68000,
+      "color": "#f59e0b",
+      "icon": "target"
+    }
+  ],
+  "transactions": []
+}

@@ -1,0 +1,105 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8'
+};
+
+function sendJSON(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => resolve(body));
+    req.on('error', reject);
+  });
+}
+
+function validData(d) {
+  return d && Array.isArray(d.accounts) && Array.isArray(d.goals);
+}
+
+/**
+ * 创建 WealthScope 本地服务。
+ * @param {object} options
+ * @param {string} options.root      静态文件目录（默认本文件所在目录）
+ * @param {string} options.dataDir   数据文件目录（默认与 root 相同）
+ */
+function createAppServer(options = {}) {
+  const ROOT = options.root || __dirname;
+  const DATA_DIR = options.dataDir || ROOT;
+  const DATA_FILE = path.join(DATA_DIR, 'wealthscope-data.json');
+  const DRAFT_FILE = path.join(DATA_DIR, 'wealthscope-draft.json');
+
+  return http.createServer(async (req, res) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch (e) {
+      sendJSON(res, 400, { ok: false, error: 'bad request' });
+      return;
+    }
+
+    if (pathname === '/api/data' || pathname === '/api/draft') {
+      const isDraft = pathname === '/api/draft';
+      const file = isDraft ? DRAFT_FILE : DATA_FILE;
+      const check = isDraft ? (d => d && typeof d === 'object' && !Array.isArray(d)) : validData;
+      if (req.method === 'GET') {
+        fs.readFile(file, 'utf8', (err, txt) => {
+          if (err) { sendJSON(res, 404, { ok: false, error: 'no data file' }); return; }
+          try {
+            const parsed = JSON.parse(txt);
+            if (!check(parsed)) throw new Error('bad data');
+            sendJSON(res, 200, parsed);
+          } catch (e) {
+            sendJSON(res, 500, { ok: false, error: 'corrupt data file' });
+          }
+        });
+        return;
+      }
+      if (req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); } catch (e) { sendJSON(res, 400, { ok: false, error: 'read failed' }); return; }
+        let parsed;
+        try { parsed = JSON.parse(body); } catch (e) { sendJSON(res, 400, { ok: false, error: 'invalid json' }); return; }
+        if (!check(parsed)) { sendJSON(res, 400, { ok: false, error: 'invalid data' }); return; }
+        fs.writeFile(file, JSON.stringify(parsed, null, 2), 'utf8', err => {
+          if (err) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
+          sendJSON(res, 200, { ok: true });
+        });
+        return;
+      }
+      sendJSON(res, 405, { ok: false, error: 'method not allowed' });
+      return;
+    }
+
+    // static files
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const file = path.resolve(ROOT, rel);
+    if (!file.startsWith(ROOT + path.sep) && file !== path.join(ROOT, 'index.html')) {
+      res.writeHead(403); res.end('forbidden'); return;
+    }
+    fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(buf);
+    });
+  });
+}
+
+module.exports = { createAppServer };
+
+if (require.main === module) {
+  const PORT = Number(process.env.PORT) || 4173;
+  const server = createAppServer();
+  server.listen(PORT, () => console.log('WealthScope server running at http://localhost:' + PORT));
+}
