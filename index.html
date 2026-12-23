@@ -548,6 +548,45 @@
     // 交易净额：收入(正数)增加资产、支出(负数)减少资产
     return (data.transactions||[]).reduce((s,tx)=>s+(Number(tx.amount)||0),0);
   }
+  const MONTH_NAMES=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  function monthIndexOf(label){
+    const m=String(label||'').match(/(\d{1,2})月/);
+    return m?Math.max(0,Math.min(11,Number(m[1])-1)):-1;
+  }
+  function txMonthIndex(date){
+    const s=String(date||'');
+    const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if(iso) return Math.max(0,Math.min(11,Number(iso[2])-1));
+    const idx=monthIndexOf(s);
+    return idx>=0?idx:new Date().getMonth();
+  }
+  // 有效月度收支：已录入的月度记录 + 最近交易按月份聚合（正数计入收入、负数计入支出）
+  function cashflowSeries(){
+    const rows=(data.cashflow||[]).map(r=>({
+      m:r.m,month:monthIndexOf(r.m),
+      income:Number(r.income)||0,expense:Number(r.expense)||0
+    }));
+    const agg={};
+    (data.transactions||[]).forEach(tx=>{
+      const amt=Number(tx.amount)||0;
+      if(!amt)return;
+      const idx=txMonthIndex(tx.date);
+      if(!agg[idx])agg[idx]={income:0,expense:0};
+      if(amt>0)agg[idx].income+=amt;else agg[idx].expense+=-amt;
+    });
+    Object.keys(agg).forEach(k=>{
+      const idx=Number(k),v=agg[k];
+      const hit=rows.find(r=>r.month===idx);
+      if(hit){hit.income+=v.income;hit.expense+=v.expense;}
+      else rows.push({m:MONTH_NAMES[idx],month:idx,income:v.income,expense:v.expense});
+    });
+    rows.sort((a,b)=>(a.month<0?99:a.month)-(b.month<0?99:b.month));
+    return rows;
+  }
+  function currentCashflow(rows){
+    const now=new Date().getMonth();
+    return rows.find(r=>r.month===now)||rows[rows.length-1]||{m:'—',income:0,expense:0};
+  }
   function totals(){
     let asset=0,liability=0;
     data.accounts.forEach(a=>{ if(a.side==='asset') asset+=Number(a.value)||0; else liability+=Number(a.value)||0; });
@@ -559,7 +598,7 @@
   // 基于实际月度现金流反推净资产走势：末端锚定当前净资产，逐月扣除当月结余
   function history(range){
     const net=totals().net;
-    const cf=data.cashflow.slice();
+    const cf=cashflowSeries();
     if(!cf.length) return [{label:'当月',value:Math.round(net),full:'当月'}];
     const series=new Array(cf.length);
     series[cf.length-1]=net;
@@ -573,7 +612,6 @@
       return {label:m,value:Math.round(v),full:m};
     });
   }
-  const MONTH_NAMES=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   function monthLabel(idx){
     const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(23-idx));
     return (d.getMonth()+1)+'月';
@@ -650,7 +688,9 @@
   }
 
   function cashChart(el){
-    const rows=data.cashflow;const W=700,H=224,L=52,R=12,T=18,B=32;
+    const rows=cashflowSeries();
+    if(!rows.length){el.innerHTML='<div class="empty">暂无收支数据，添加交易或月度记录后显示</div>';return;}
+    const W=700,H=224,L=52,R=12,T=18,B=32;
     const max=Math.max.apply(null,rows.map(r=>Math.max(r.income,r.expense)))*1.12||1;
     const step=(W-L-R)/rows.length,bw=Math.min(22,step*.28);
     let grid='';
@@ -693,9 +733,10 @@
     donut($('#donutMain'),alloc,t.asset,'总资产');
     $('#legendMain').innerHTML=alloc.slice(0,6).map(a=>'<div class="legend-item"><i class="legend-dot" style="background:'+a.color+'"></i><span class="legend-name">'+a.name+'</span><span class="legend-val">'+compact(a.value)+'</span><span class="legend-pct">'+(a.value/t.asset*100).toFixed(1)+'%</span></div>').join('');
 
-    const cf=data.cashflow[data.cashflow.length-1]||{m:'—',income:0,expense:0};
+    const cfRows=cashflowSeries();
+    const cf=currentCashflow(cfRows);
     const saving=cf.income>0?(cf.income-cf.expense)/cf.income*100:0;
-    const avgExpense=data.cashflow.length?data.cashflow.reduce((s,r)=>s+(Number(r.expense)||0),0)/data.cashflow.length:0;
+    const avgExpense=cfRows.length?cfRows.reduce((s,r)=>s+(Number(r.expense)||0),0)/cfRows.length:0;
     const stats=[
       {label:'总资产',value:money(t.asset),foot:'共 '+data.accounts.filter(a=>a.side==='asset').length+' 项资产',icon:'wallet',color:'#2563eb',iconBg:'#eff6ff',bar:100,barColor:'#2563eb'},
       {label:'总负债',value:money(t.liability),foot:'负债率 '+(t.asset?(t.liability/t.asset*100).toFixed(1):0)+'%',icon:'credit',color:'#ef4444',iconBg:'#fef2f2',bar:t.asset?Math.min(100,t.liability/t.asset*100):0,barColor:'#ef4444'},
