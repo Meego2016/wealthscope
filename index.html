@@ -541,8 +541,11 @@
   }
 
   const $=s=>document.querySelector(s);
-  const money=n=>'¥'+Math.round(n).toLocaleString('zh-CN');
-  const compact=n=>n>=10000?'¥'+(n/10000).toFixed(n>=1000000?0:1)+'万':'¥'+Math.round(n).toLocaleString('zh-CN');
+  const round2=n=>Math.round((Number(n)||0)*100)/100;
+  const fmt2=n=>Math.abs(Number(n)||0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=n=>{const v=Number(n)||0;return (v<0?'-':'')+'¥'+fmt2(v);};
+  const compact=n=>{const v=Number(n)||0;return Math.abs(v)>=10000?(v<0?'-':'')+'¥'+fmt2(Math.abs(v)/10000)+'万':money(v);};
+  const numInput=v=>(v===''||v===null||v===undefined)?'':(Number(v)||0).toFixed(2);
 
   function txNet(){
     // 交易净额：收入(正数)增加资产、支出(负数)减少资产
@@ -599,7 +602,7 @@
   function history(range){
     const net=totals().net;
     const cf=cashflowSeries();
-    if(!cf.length) return [{label:'当月',value:Math.round(net),full:'当月'}];
+    if(!cf.length) return [{label:'当月',value:round2(net),full:'当月'}];
     const series=new Array(cf.length);
     series[cf.length-1]=net;
     for(let i=cf.length-2;i>=0;i--){
@@ -609,7 +612,7 @@
     const start=Math.max(0,cf.length-range);
     return series.slice(start).map((v,i)=>{
       const m=cf[start+i].m||monthLabel(start+i);
-      return {label:m,value:Math.round(v),full:m};
+      return {label:m,value:round2(v),full:m};
     });
   }
   function monthLabel(idx){
@@ -624,7 +627,7 @@
   /* ---------------- charts ---------------- */
   function netChart(range){
     const pts=history(range);
-    const W=760,H=250,L=52,R=14,T=18,B=32;
+    const W=760,H=250,L=64,R=14,T=18,B=32;
     const vals=pts.map(p=>p.value);
     let min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
     const pad=(max-min)||max*.1||1;min-=pad*.22;max+=pad*.18;
@@ -690,7 +693,7 @@
   function cashChart(el){
     const rows=cashflowSeries();
     if(!rows.length){el.innerHTML='<div class="empty">暂无收支数据，添加交易或月度记录后显示</div>';return;}
-    const W=700,H=224,L=52,R=12,T=18,B=32;
+    const W=700,H=224,L=64,R=12,T=18,B=32;
     const max=Math.max.apply(null,rows.map(r=>Math.max(r.income,r.expense)))*1.12||1;
     const step=(W-L-R)/rows.length,bw=Math.min(22,step*.28);
     let grid='';
@@ -888,7 +891,7 @@
     return '<div class="field"><label>名称</label><input name="name" required value="'+esc(a.name)+'" placeholder="例如：指数基金账户"></div>'+
       '<div class="field-row"><div class="field"><label>类型</label><select name="side" id="fSide"><option value="asset"'+(a.side==='asset'?' selected':'')+'>资产</option><option value="liability"'+(a.side==='liability'?' selected':'')+'>负债</option></select></div>'+
       '<div class="field"><label>类别</label><select name="cat" id="fCat">'+opts(a.side)+'</select></div></div>'+
-      '<div class="field-row"><div class="field"><label>金额（元）</label><input name="value" type="number" min="0" step="0.01" required value="'+a.value+'" placeholder="0.00"></div>'+
+      '<div class="field-row"><div class="field"><label>金额（元）</label><input name="value" type="number" min="0" step="0.01" required value="'+numInput(a.value)+'" placeholder="0.00"></div>'+
       '<div class="field"><label>备注</label><input name="note" value="'+esc(a.note)+'" placeholder="选填"></div></div>';
   }
   function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -900,14 +903,14 @@
     const a=data.accounts.find(x=>x.id===id);if(!a)return;
     openModal('编辑条目',assetForm(a),fd=>{
       a.name=fd.get('name').trim();a.side=fd.get('side');a.cat=fd.get('cat');
-      a.value=Number(fd.get('value'))||0;a.note=fd.get('note').trim();
+      a.value=round2(fd.get('value'));a.note=fd.get('note').trim();
       save();render();toast('已更新条目');
     },'保存修改');
     bindSideSelect();
   }
   function addAsset(){
     openModal('添加资产 / 负债',assetForm(),fd=>{
-      data.accounts.push({id:'id'+Date.now(),name:fd.get('name').trim(),side:fd.get('side'),cat:fd.get('cat'),value:Number(fd.get('value'))||0,note:fd.get('note').trim()});
+      data.accounts.push({id:'id'+Date.now(),name:fd.get('name').trim(),side:fd.get('side'),cat:fd.get('cat'),value:round2(fd.get('value')),note:fd.get('note').trim()});
       save();render();toast('已添加条目');
     },'添加',false,'asset-new');
     bindSideSelect();
@@ -918,22 +921,22 @@
     g=g||{name:'',target:'',current:0,color:'#6366f1',icon:'target'};
     const opts=(list,val)=>list.map(x=>'<option value="'+x[0]+'"'+(val===x[0]?' selected':'')+'>'+x[1]+'</option>').join('');
     return '<div class="field"><label>目标名称</label><input name="name" required value="'+esc(g.name)+'" placeholder="例如：换新电脑"></div>'+
-      '<div class="field-row"><div class="field"><label>目标金额（元）</label><input name="target" type="number" min="1" step="0.01" required value="'+g.target+'" placeholder="100000"></div>'+
-      '<div class="field"><label>当前金额（元）</label><input name="current" type="number" min="0" step="0.01" value="'+g.current+'"></div></div>'+
+      '<div class="field-row"><div class="field"><label>目标金额（元）</label><input name="target" type="number" min="1" step="0.01" required value="'+numInput(g.target)+'" placeholder="100000.00"></div>'+
+      '<div class="field"><label>当前金额（元）</label><input name="current" type="number" min="0" step="0.01" value="'+numInput(g.current)+'"></div></div>'+
       '<div class="field-row"><div class="field"><label>图标</label><select name="icon">'+opts(GOAL_ICONS,g.icon||'target')+'</select></div>'+
       '<div class="field"><label>图标颜色</label><select name="color">'+opts(GOAL_COLORS,g.color)+'</select></div></div>';
   }
   function addGoal(){
     openModal('新建财务目标',goalForm(),fd=>{
-      data.goals.push({id:'g'+Date.now(),name:fd.get('name').trim(),target:Number(fd.get('target'))||1,current:Number(fd.get('current'))||0,color:fd.get('color'),icon:fd.get('icon')});
+      data.goals.push({id:'g'+Date.now(),name:fd.get('name').trim(),target:round2(fd.get('target'))||1,current:round2(fd.get('current')),color:fd.get('color'),icon:fd.get('icon')});
       save();render();toast('目标已创建');
     },'创建目标',false,'goal-new');
   }
   function editGoal(id){
     const g=data.goals.find(x=>x.id===id);if(!g)return;
     openModal('编辑财务目标',goalForm(g),fd=>{
-      g.name=fd.get('name').trim();g.target=Number(fd.get('target'))||1;
-      g.current=Number(fd.get('current'))||0;g.color=fd.get('color');g.icon=fd.get('icon');
+      g.name=fd.get('name').trim();g.target=round2(fd.get('target'))||1;
+      g.current=round2(fd.get('current'));g.color=fd.get('color');g.icon=fd.get('icon');
       save();render();toast('目标已更新');
     },'保存修改');
   }
@@ -945,18 +948,18 @@
   }
   function updateGoal(id){
     const g=data.goals.find(x=>x.id===id);if(!g)return;
-    openModal('更新「'+esc(g.name)+'」进度','<div class="field"><label>当前已积累金额（元）</label><input name="current" type="number" min="0" step="0.01" required value="'+g.current+'"></div><p style="font-size:11.5px;color:var(--ink-3);margin:0">目标金额：'+money(g.target)+'</p>',fd=>{
-      g.current=Number(fd.get('current'))||0;save();render();toast('进度已更新');
+    openModal('更新「'+esc(g.name)+'」进度','<div class="field"><label>当前已积累金额（元）</label><input name="current" type="number" min="0" step="0.01" required value="'+numInput(g.current)+'"></div><p style="font-size:11.5px;color:var(--ink-3);margin:0">目标金额：'+money(g.target)+'</p>',fd=>{
+      g.current=round2(fd.get('current'));save();render();toast('进度已更新');
     },'更新');
   }
   function monthForm(r){
     r=r||{m:'',income:'',expense:''};
     return '<div class="field"><label>月份</label><input name="m" required value="'+esc(r.m)+'" placeholder="例如：7月"></div>'+
-      '<div class="field-row"><div class="field"><label>收入（元）</label><input name="income" type="number" min="0" step="0.01" required value="'+r.income+'" placeholder="0.00"></div>'+
-      '<div class="field"><label>支出（元）</label><input name="expense" type="number" min="0" step="0.01" required value="'+r.expense+'" placeholder="0.00"></div></div>';
+      '<div class="field-row"><div class="field"><label>收入（元）</label><input name="income" type="number" min="0" step="0.01" required value="'+numInput(r.income)+'" placeholder="0.00"></div>'+
+      '<div class="field"><label>支出（元）</label><input name="expense" type="number" min="0" step="0.01" required value="'+numInput(r.expense)+'" placeholder="0.00"></div></div>';
   }
   function saveMonth(fd,idx){
-    const row={m:fd.get('m').trim(),income:Number(fd.get('income'))||0,expense:Number(fd.get('expense'))||0};
+    const row={m:fd.get('m').trim(),income:round2(fd.get('income')),expense:round2(fd.get('expense'))};
     if(idx===null)data.cashflow.push(row);else data.cashflow[idx]=row;
     save();render();toast(idx===null?'已添加月份':'已更新收支');
   }
@@ -983,11 +986,11 @@
     return '<div class="field"><label>交易名称</label><input name="name" required value="'+esc(tx.name)+'" placeholder="例如：工资入账"></div>'+
       '<div class="field-row"><div class="field"><label>类别</label><select name="cat">'+cats.map(c=>'<option'+(tx.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
       '<div class="field"><label>日期</label><input name="date" type="date" value="'+esc(toDateInput(tx.date))+'"></div></div>'+
-      '<div class="field"><label>金额（元，收入填正数、支出填负数）</label><input name="amount" type="number" step="0.01" required value="'+tx.amount+'" placeholder="例如：5000 或 -320"></div>';
+      '<div class="field"><label>金额（元，收入填正数、支出填负数）</label><input name="amount" type="number" step="0.01" required value="'+numInput(tx.amount)+'" placeholder="例如：5000.00 或 -320.00"></div>';
   }
   function saveTx(fd,idx){
     const dateVal=fd.get('date')||localDateStr(new Date());
-    const row={name:fd.get('name').trim(),cat:fd.get('cat'),date:dateVal,amount:Number(fd.get('amount'))||0};
+    const row={name:fd.get('name').trim(),cat:fd.get('cat'),date:dateVal,amount:round2(fd.get('amount'))};
     if(idx===null)data.transactions.push(row);else data.transactions[idx]=row;
     save();render();toast(idx===null?'已添加交易':'已更新交易');
   }
