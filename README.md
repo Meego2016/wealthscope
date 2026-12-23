@@ -17,7 +17,7 @@
 - **双形态、数据互通**：网页版轻量启动，桌面版双击即用，两者共享同一份数据
 - **五维财务全景**：资产、负债、现金流、目标、交易一体呈现，净资产一目了然
 - **表单草稿自动恢复**：填一半关掉再打开，内容还在
-- **中文友好 + 国内镜像**：界面中文，打包走国内镜像，网络再差也能构建
+- **中英双语 + 国内镜像**：设置中一键切换中文 / English，打包走国内镜像，网络再差也能构建
 
 **English**
 
@@ -26,7 +26,7 @@
 - **Two forms, one dataset**: a lightweight web app and a double-click desktop app sharing the same data
 - **Five-dimension overview**: assets, liabilities, cash flow, goals and transactions in one place
 - **Draft recovery**: pick up right where you left off, even after closing a form
-- **Chinese-friendly & China mirrors**: Chinese UI and domestic build mirrors for reliable packaging
+- **Bilingual UI & China mirrors**: switch between Chinese and English in Settings; domestic build mirrors for reliable packaging
 
 ---
 
@@ -52,8 +52,9 @@ WealthScope 是一个注重隐私的本地个人资产管理工具。它以「�
 | 资产 / 负债分类管理，按类别聚合统计 | Asset & liability management with category-based aggregation |
 | 现金流月度记录与趋势图表 | Monthly cash flow tracking with trend charts |
 | 财务目标进度追踪（可增删改名称 / 金额 / 图标 / 颜色） | Financial goals with full edit/delete (name, amount, icon, color) |
-| 交易流水记录 | Transaction history logging |
+| 交易流水记录，金额计入总资产与月度收支 | Transaction history reflected in total assets and monthly cash flow |
 | 净资产、资产负债率等关键指标可视化 | Visualization of key metrics: net worth, debt ratio, etc. |
+| 中英双语界面，设置中切换并随数据保存 | Chinese / English interface, switchable in Settings and saved with data |
 | 自动保存 + 表单草稿恢复，数据落盘不丢失 | Auto-save and draft recovery with on-disk persistence |
 | JSON 备份导入 / 导出 | JSON backup import & export |
 | 网页版 + 桌面版双形态，数据互通 | Web and desktop editions with shared data |
