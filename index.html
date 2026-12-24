@@ -310,7 +310,7 @@
         <div class="grid g-2 section-gap">
           <div class="card hero">
             <div class="card-head">
-              <div><div class="card-title" data-i18n="netWorthTrend">净资产走势</div><div class="card-desc" data-i18n="netWorthDesc">总资产减去总负债 · 按月统计</div></div>
+              <div><div class="card-title" data-i18n="netWorthTrend">净资产走势</div><div class="card-desc" data-i18n="netWorthDesc">总资产减去总负债 · 按天统计</div></div>
               <div class="ranges" id="ranges">
                 <button class="range" data-range="6" data-i18n="r6">6个月</button>
                 <button class="range active" data-range="12" data-i18n="r12">1年</button>
@@ -536,7 +536,7 @@
       menu:'菜单',export:'导出',notifications:'通知',addAsset:'添加资产',
       todayPrefix:'今天是',todaySuffix:'· 你的资产态势一目了然',autoSave:'自动保存已开启',
       savedAt:'已保存 ',saveFailed:'保存失败',saveFileFail:'保存到文件失败，请导出备份',
-      netWorthTrend:'净资产走势',netWorthDesc:'总资产减去总负债 · 按月统计',
+      netWorthTrend:'净资产走势',netWorthDesc:'总资产减去总负债 · 按天统计',
       r6:'6个月',r12:'1年',rAll:'全部',
       allocation:'资产配置',allocationDesc:'按资产类别分布',totalAssetsLabel:'总资产',
       topAssets:'资产明细',topAssetsDesc:'按市值排序的前 5 项',viewAll:'查看全部',
@@ -600,7 +600,7 @@
       menu:'Menu',export:'Export',notifications:'Notifications',addAsset:'Add Asset',
       todayPrefix:'Today is',todaySuffix:'· Your finances at a glance',autoSave:'Auto-save on',
       savedAt:'Saved ',saveFailed:'Save failed',saveFileFail:'Failed to save to file — please export a backup',
-      netWorthTrend:'Net Worth Trend',netWorthDesc:'Total assets minus liabilities · Monthly',
+      netWorthTrend:'Net Worth Trend',netWorthDesc:'Total assets minus liabilities · Daily',
       r6:'6M',r12:'1Y',rAll:'All',
       allocation:'Asset Allocation',allocationDesc:'By asset category',totalAssetsLabel:'Total Assets',
       topAssets:'Top Assets',topAssetsDesc:'Top 5 by value',viewAll:'View All',
@@ -764,21 +764,45 @@
     return {asset,liability,net:asset-liability};
   }
 
-  // 基于实际月度现金流反推净资产走势：末端锚定当前净资产，逐月扣除当月结余
+  // 按天反推净资产走势：末端锚定当前净资产，逐日扣除当日现金流/交易净额
   function history(range){
-    const net=totals().net;
-    const cf=cashflowSeries();
-    if(!cf.length) return [{label:t('thisMonthLabel'),value:round2(net),full:t('thisMonthLabel')}];
-    const series=new Array(cf.length);
-    series[cf.length-1]=net;
-    for(let i=cf.length-2;i>=0;i--){
-      const next=cf[i+1];
-      series[i]=series[i+1]-((Number(next.income)||0)-(Number(next.expense)||0));
+    const today=new Date();today.setHours(0,0,0,0);
+    const start=new Date(today.getFullYear(),today.getMonth()-range,today.getDate());
+    if(start>today)start.setDate(1);
+    const days=Math.round((today-start)/86400000)+1;
+    const deltas={};
+    const addDelta=(iso,amt)=>{if(!amt)return;deltas[iso]=(deltas[iso]||0)+amt;};
+    const spreadMonth=(year,month,amt)=>{
+      const dim=new Date(year,month+1,0).getDate(),per=amt/dim;
+      for(let d=1;d<=dim;d++){
+        const cur=new Date(year,month,d);
+        if(cur>=start&&cur<=today)addDelta(localDateStr(cur),per);
+      }
+    };
+    // 月度收支基线：按最近出现的对应月份均匀分摊到每天
+    (data.cashflow||[]).forEach(r=>{
+      const m=monthIndexOf(r.m);if(m<0)return;
+      const amt=(Number(r.income)||0)-(Number(r.expense)||0);if(!amt)return;
+      const year=m>today.getMonth()?today.getFullYear()-1:today.getFullYear();
+      spreadMonth(year,m,amt);
+    });
+    // 交易明细：精确定位到具体日期（兼容「今天」「昨天」「6月 18日」等旧格式）
+    (data.transactions||[]).forEach(tx=>{
+      const amt=Number(tx.amount)||0;if(!amt)return;
+      const iso=toDateInput(tx.date),d=new Date(iso+'T00:00:00');
+      if(!isNaN(d)&&d>=start&&d<=today)addDelta(iso,amt);
+    });
+    const values=new Array(days);
+    values[days-1]=totals().net;
+    for(let i=days-2;i>=0;i--){
+      const next=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i+1);
+      values[i]=values[i+1]-(deltas[localDateStr(next)]||0);
     }
-    const start=Math.max(0,cf.length-range);
-    return series.slice(start).map((v,i)=>{
-      const m=displayMonth(cf[start+i].m)||monthLabel(start+i);
-      return {label:m,value:round2(v),full:m};
+    return values.map((v,i)=>{
+      const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+      const full=lang==='en'?EN_MONTHS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear():d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+      const label=range<=6?(d.getMonth()+1)+'/'+d.getDate():(lang==='en'?EN_MONTHS[d.getMonth()]+' '+String(d.getFullYear()).slice(2):d.getFullYear()+'/'+String(d.getMonth()+1));
+      return {label,value:round2(v),full};
     });
   }
   function monthLabel(idx){
