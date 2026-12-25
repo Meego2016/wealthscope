@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WealthScope</string>
+    <string name="title_activity_main">WealthScope</string>
+    <string name="package_name">com.wealthscope.app</string>
+    <string name="custom_url_scheme">com.wealthscope.app</string>
+</resources>

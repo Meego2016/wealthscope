@@ -2,7 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WealthScope">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -245,11 +252,12 @@
 
   @media(max-width:1180px){.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:980px){
-    .sidebar{position:fixed;left:-260px;transition:left .25s;box-shadow:20px 0 50px rgba(0,0,0,.25)}
+    .sidebar{position:fixed;left:-260px;transition:left .25s;box-shadow:20px 0 50px rgba(0,0,0,.25);padding-top:env(safe-area-inset-top)}
     .sidebar.open{left:0}
     .menu-btn{display:grid}
-    .content{padding:20px}
-    .topbar{padding:0 20px}
+    .content{padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+    .topbar{padding:0 20px;padding-top:env(safe-area-inset-top);height:calc(74px + env(safe-area-inset-top))}
+    .toast{bottom:calc(26px + env(safe-area-inset-bottom))}
   }
   @media(max-width:760px){
     .g-2,.flow-grid{grid-template-columns:1fr}
@@ -684,11 +692,21 @@
     el.classList.toggle('fail',!ok);
     el.innerHTML='<i></i>'+(ok?t('savedAt')+new Date().toLocaleTimeString(lang==='en'?'en-GB':'zh-CN',{hour12:false}):t('saveFailed'));
   }
+  // 移动端（Capacitor）用原生本地存储；浏览器 / Electron 继续读写本地 Node 服务
+  const nativeStore=(window.WealthScopeNative&&window.WealthScopeNative.isNative)?window.WealthScopeNative:null;
+  let staticMode=false; // 静态托管（如 GitHub Pages）无 Node 服务时，仅用 localStorage
   // 本地存储即时回退；同时串行写入磁盘文件，重启浏览器也不会丢
   let saveChain=Promise.resolve();
   function save(){
     try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
     const snapshot=JSON.stringify(data);
+    if(nativeStore){
+      saveChain=saveChain.then(()=>nativeStore.set('wealthscope_data',snapshot))
+        .then(()=>updateSaveStatus(true))
+        .catch(()=>{updateSaveStatus(false);toast(t('saveFileFail'));});
+      return saveChain;
+    }
+    if(staticMode){updateSaveStatus(true);return Promise.resolve();}
     saveChain=saveChain.then(()=>fetch('/api/data',{
       method:'POST',headers:{'Content-Type':'application/json'},body:snapshot
     })).then(r=>{
@@ -1018,6 +1036,8 @@
   function writeDrafts(d){
     draftCache=d;
     try{localStorage.setItem(DRAFT_STORE,JSON.stringify(d));}catch(e){}
+    if(nativeStore){nativeStore.set('wealthscope_draft',JSON.stringify(d)).catch(()=>{});return;}
+    if(staticMode)return;
     fetch('/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
   }
   function openModal(title,body,onSubmit,submitText,danger,draftKey){
@@ -1303,32 +1323,41 @@
   applyStaticI18n();
   $('#today').textContent=formatToday();
   render();
-  // 草稿也从磁盘恢复（填一半时重启浏览器不会丢）
-  fetch('/api/draft',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(saved=>{
+  function restoreDraft(saved){
     if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
       draftCache=saved;
       try{localStorage.setItem(DRAFT_STORE,JSON.stringify(saved));}catch(e){}
     }
-  }).catch(()=>{});
-  // 以磁盘文件为准恢复（localStorage 在浏览器重启后可能被清空）
-  fetch('/api/data',{cache:'no-store'})
-    .then(r=>r.ok?r.json():null)
-    .then(server=>{
-      if(server&&Array.isArray(server.accounts)&&Array.isArray(server.goals)){
-        data=server;
-        if(!Array.isArray(data.cashflow))data.cashflow=JSON.parse(JSON.stringify(DEFAULT_DATA.cashflow));
-        if(!Array.isArray(data.transactions))data.transactions=JSON.parse(JSON.stringify(DEFAULT_DATA.transactions));
-        lang=data.lang==='en'?'en':'zh';
-        try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
-        applyStaticI18n();
-        $('#today').textContent=formatToday();
-        $('#pageTitle').textContent=t(document.querySelector('.nav-item[data-view].active')?.dataset.view||'dashboard');
-        render();updateSaveStatus(true);
-      }else{
-        save(); // 磁盘上还没有数据，把当前数据写过去
-      }
-    })
-    .catch(()=>{updateSaveStatus(false);toast(t('storageFail'));});
+  }
+  function restoreData(server){
+    if(server&&Array.isArray(server.accounts)&&Array.isArray(server.goals)){
+      data=server;
+      if(!Array.isArray(data.cashflow))data.cashflow=JSON.parse(JSON.stringify(DEFAULT_DATA.cashflow));
+      if(!Array.isArray(data.transactions))data.transactions=JSON.parse(JSON.stringify(DEFAULT_DATA.transactions));
+      lang=data.lang==='en'?'en':'zh';
+      try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
+      applyStaticI18n();
+      $('#today').textContent=formatToday();
+      $('#pageTitle').textContent=t(document.querySelector('.nav-item[data-view].active')?.dataset.view||'dashboard');
+      render();updateSaveStatus(true);
+    }else{
+      save(); // 还没有数据，把当前数据写过去
+    }
+  }
+  if(nativeStore){
+    nativeStore.get('wealthscope_draft').then(v=>{try{restoreDraft(v?JSON.parse(v):null);}catch(e){}}).catch(()=>{});
+    nativeStore.get('wealthscope_data')
+      .then(v=>restoreData(v?JSON.parse(v):null))
+      .catch(()=>{updateSaveStatus(false);toast(t('storageFail'));});
+  }else{
+    // 草稿也从磁盘恢复（填一半时重启浏览器不会丢）
+    fetch('/api/draft',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(restoreDraft).catch(()=>{});
+    // 以磁盘文件为准恢复（localStorage 在浏览器重启后可能被清空）
+    fetch('/api/data',{cache:'no-store'})
+      .then(r=>{if(!r.ok)throw new Error('no-api');return r.json();})
+      .then(restoreData)
+      .catch(()=>{staticMode=true;updateSaveStatus(true);});
+  }
 })();
 </script>
 </body>

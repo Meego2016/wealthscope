@@ -1,5 +1,8 @@
 node_modules/
 dist/
+www/
+mobile/android-sdk/
+mobile/*.apk
 *.log
 .DS_Store
 Thumbs.db

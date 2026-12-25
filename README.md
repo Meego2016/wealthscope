@@ -94,16 +94,33 @@ npm run dist:dir   # 免安装目录版
 
 项目自带 `.npmrc` 配置了国内镜像（npm、Electron、electron-builder 二进制），在国内网络下也能顺利完成安装与打包。每次发布请递增 `package.json` 中的 `version`，避免新旧产物同名覆盖。
 
+### 移动端（Android / iOS）
+
+基于 Capacitor 复用同一套前端，数据保存在设备本地（`@capacitor/preferences`），不依赖 Node 服务：
+
+```bash
+npm run mobile:build   # 生成 www/ 与图标，并同步到 android/、ios/
+npm run android:apk    # 编译 Android Debug APK（需 JDK 21 + Android SDK 35）
+npm run android:open   # 用 Android Studio 打开
+npm run ios:open       # 用 Xcode 打开（需 macOS + CocoaPods）
+```
+
+Android SDK 路径写入 `android/local.properties`（不入库）；Gradle Wrapper 已指向腾讯云镜像。iOS 原生工程 `ios/` 已在 Windows 上生成，最终编译 `.ipa` 必须在 macOS + Xcode 上执行 `pod install` 后归档。
+
+**iPhone 快速试用（无需 Mac / 开发者账号）**：将仓库根目录部署到 GitHub Pages（Settings → Pages → Deploy from a branch: `main` / root），用 iPhone Safari 打开 `https://<用户名>.github.io/wealthscope/`，点「分享 → 添加到主屏幕」即可全屏运行。静态托管下自动切换为浏览器本地存储（`localStorage`），数据留在本机，可用「导出/导入备份」迁移。
+
+> **English**: Mobile apps are built with Capacitor from the same web frontend and store data locally on the device. Run `npm run mobile:build`, then `npm run android:apk` for Android or `npm run ios:open` on macOS for iOS.
+
 ---
 
 ## 数据存储 / Data Storage
 
 所有数据保存在本机磁盘，不上传云端：
 
-| 数据 / Data | 网页版路径 / Web path | 桌面版路径 / Desktop path |
-|-------------|----------------------|--------------------------|
-| 主数据 / Main data | `./wealthscope-data.json` | `%APPDATA%/wealthscope-desktop/wealthscope-data.json` |
-| 草稿 / Drafts | `./wealthscope-draft.json` | `%APPDATA%/wealthscope-desktop/wealthscope-draft.json` |
+| 数据 / Data | 网页版路径 / Web path | 桌面版路径 / Desktop path | 移动端路径 / Mobile |
+|-------------|----------------------|--------------------------|---------------------|
+| 主数据 / Main data | `./wealthscope-data.json` | `%APPDATA%/wealthscope-desktop/wealthscope-data.json` | 应用本地存储 `wealthscope_data` |
+| 草稿 / Drafts | `./wealthscope-draft.json` | `%APPDATA%/wealthscope-desktop/wealthscope-draft.json` | 应用本地存储 `wealthscope_draft` |
 
 浏览器 `localStorage` 仅作即时回退，真正的持久化由磁盘文件完成。每次保存会同时写入两处，重启浏览器或应用后从磁盘恢复。页面右上角提供「导出备份 / 导入备份」，可在网页版与桌面版之间迁移数据。
 
@@ -124,9 +141,13 @@ npm run dist:dir   # 免安装目录版
 
 ```
 .
-├── index.html               # 前端单页应用（网页版与桌面版共用）
+├── index.html               # 前端单页应用（网页版、桌面版与移动端共用）
 ├── server.js                # 本地服务：静态文件 + /api/data、/api/draft
 ├── main.js                  # Electron 主进程（桌面版入口）
+├── capacitor.config.json    # Capacitor 配置（appId / appName / webDir）
+├── mobile/                  # 移动端 Web 产物构建与图标生成脚本
+├── android/                 # Android 原生工程（Capacitor）
+├── ios/                     # iOS 原生工程（Capacitor）
 ├── package.json             # 依赖、脚本与打包配置
 ├── .npmrc                   # 国内镜像配置
 ├── .gitignore

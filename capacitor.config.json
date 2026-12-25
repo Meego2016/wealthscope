@@ -1,0 +1,11 @@
+{
+  "appId": "com.wealthscope.app",
+  "appName": "WealthScope",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
