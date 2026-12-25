@@ -4,7 +4,7 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop + Android / iOS mobile · Data stays on your machine
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.1-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
 
 ---
 
@@ -174,12 +174,35 @@ GitHub Pages 已部署上线：**https://meego2016.github.io/wealthscope/**
 
 ## 截图 / Screenshots
 
-> 待补充 / To be added
+### 总览面板 / Dashboard
 
-- 总览面板 / Dashboard
-- 我的资产 / Assets
-- 现金流 / Cash Flow
-- 财务目标 / Goals
+净资产按天走势、资产配置环形图与核心指标一览。
+
+![总览面板 / Dashboard](docs/screenshots/dashboard.png)
+
+### 我的资产 / Assets
+
+资产结构占比、资产负债概览与全部账户持仓明细。
+
+![我的资产 / Assets](docs/screenshots/assets.png)
+
+### 现金流 / Cash Flow
+
+月度收支趋势、本月汇总与最近交易记录。
+
+![现金流 / Cash Flow](docs/screenshots/cashflow.png)
+
+### 财务目标 / Goals
+
+目标金额、完成进度与剩余差额追踪。
+
+![财务目标 / Goals](docs/screenshots/goals.png)
+
+### 移动端 / Mobile
+
+iPhone 主屏幕 PWA / 原生移动端视图，顶部栏与卡片自适应窄屏。
+
+![移动端 / Mobile](docs/screenshots/mobile.png)
 
 ---
 
