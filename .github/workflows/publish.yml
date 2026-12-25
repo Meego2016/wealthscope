@@ -1,0 +1,49 @@
+name: Publish GitHub Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish-npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@meego2016'
+      - name: Prepare scoped npm package
+        run: |
+          mkdir -p pkg
+          cp index.html main.js server.js manifest.json icon.png README.md LICENSE pkg/
+          node -e "
+            const fs = require('fs');
+            const root = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            const pkg = {
+              name: '@meego2016/wealthscope',
+              version: root.version,
+              description: root.description,
+              license: 'MIT',
+              main: 'server.js',
+              repository: {
+                type: 'git',
+                url: 'https://github.com/Meego2016/wealthscope.git'
+              },
+              publishConfig: { registry: 'https://npm.pkg.github.com' },
+              files: ['index.html', 'main.js', 'server.js', 'manifest.json', 'icon.png', 'README.md', 'LICENSE']
+            };
+            fs.writeFileSync('pkg/package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+      - name: Publish to GitHub Packages
+        working-directory: pkg
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
