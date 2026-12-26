@@ -67,7 +67,7 @@ function buildMenu() {
             type: 'info',
             title: '关于',
             message: 'WealthScope · 个人资产全景',
-            detail: '桌面版 v1.0\n数据保存在：' + DATA_DIR
+            detail: '桌面版 v' + app.getVersion() + '\n数据保存在：' + DATA_DIR
           })
         }
       ]

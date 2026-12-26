@@ -1,6 +1,6 @@
 {
   "name": "wealthscope-desktop",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "WealthScope · 个人资产全景（桌面版）",
   "main": "main.js",
   "scripts": {
@@ -8,6 +8,8 @@
     "start": "electron .",
     "dist": "electron-builder --win --x64",
     "dist:dir": "electron-builder --win --x64 --dir",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
     "mobile:build": "python mobile/generate-icons.py && node mobile/build-web.mjs && cap sync",
     "android:apk": "npm run mobile:build && cd android && gradlew.bat assembleDebug",
     "android:open": "npm run mobile:build && cap open android",
@@ -44,6 +46,14 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.finance"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Office"
     }
   }
 }

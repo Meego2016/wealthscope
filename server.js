@@ -6,7 +6,10 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8'
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
 };
 
 function sendJSON(res, code, obj) {
@@ -35,8 +38,8 @@ function validData(d) {
  * @param {string} options.dataDir   数据文件目录（默认与 root 相同）
  */
 function createAppServer(options = {}) {
-  const ROOT = options.root || __dirname;
-  const DATA_DIR = options.dataDir || ROOT;
+  const ROOT = path.resolve(options.root || __dirname);
+  const DATA_DIR = path.resolve(options.dataDir || ROOT);
   const DATA_FILE = path.join(DATA_DIR, 'wealthscope-data.json');
   const DRAFT_FILE = path.join(DATA_DIR, 'wealthscope-draft.json');
 
@@ -72,9 +75,14 @@ function createAppServer(options = {}) {
         let parsed;
         try { parsed = JSON.parse(body); } catch (e) { sendJSON(res, 400, { ok: false, error: 'invalid json' }); return; }
         if (!check(parsed)) { sendJSON(res, 400, { ok: false, error: 'invalid data' }); return; }
-        fs.writeFile(file, JSON.stringify(parsed, null, 2), 'utf8', err => {
+        // 先写临时文件再重命名，避免写到一半崩溃导致数据文件损坏
+        const tmp = file + '.tmp';
+        fs.writeFile(tmp, JSON.stringify(parsed, null, 2), 'utf8', err => {
           if (err) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
-          sendJSON(res, 200, { ok: true });
+          fs.rename(tmp, file, err2 => {
+            if (err2) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
+            sendJSON(res, 200, { ok: true });
+          });
         });
         return;
       }
@@ -85,7 +93,7 @@ function createAppServer(options = {}) {
     // static files
     const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const file = path.resolve(ROOT, rel);
-    if (!file.startsWith(ROOT + path.sep) && file !== path.join(ROOT, 'index.html')) {
+    if (!file.startsWith(ROOT + path.sep)) {
       res.writeHead(403); res.end('forbidden'); return;
     }
     fs.readFile(file, (err, buf) => {
@@ -101,5 +109,5 @@ module.exports = { createAppServer };
 if (require.main === module) {
   const PORT = Number(process.env.PORT) || 4173;
   const server = createAppServer();
-  server.listen(PORT, () => console.log('WealthScope server running at http://localhost:' + PORT));
+  server.listen(PORT, '127.0.0.1', () => console.log('WealthScope server running at http://localhost:' + PORT));
 }

@@ -10,9 +10,6 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <title>WealthScope · 个人资产全景</title>
 <style>
   :root{
@@ -40,12 +37,12 @@
   button,input,select{font:inherit}
   button{cursor:pointer}
   svg{display:block}
-  .app{display:flex;min-height:100vh}
+  .app{display:flex;min-height:100vh;min-height:100dvh}
 
   /* ---------- sidebar ---------- */
   .sidebar{
     width:248px;flex:0 0 248px;background:var(--nav);color:#cbd5e1;
-    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40;
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;height:100dvh;z-index:40;
   }
   .brand{display:flex;align-items:center;gap:11px;padding:26px 22px 22px;color:#fff}
   .brand-mark{
@@ -75,7 +72,7 @@
   /* ---------- main ---------- */
   .main{flex:1;min-width:0}
   .topbar{
-    height:74px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+    height:74px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
     display:flex;align-items:center;gap:16px;padding:0 32px;position:sticky;top:0;z-index:30;
   }
   .menu-btn{display:none;border:0;background:transparent;color:var(--ink);padding:6px}
@@ -94,7 +91,6 @@
   .save-state i{width:6px;height:6px;border-radius:50%;background:var(--up);display:block}
   .save-state.fail{color:var(--down)}
   .save-state.fail i{background:var(--down)}
-  .dot{position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--down);border:1.5px solid #fff}
   .avatar{
     width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1e293b,#334155);color:#fff;
     display:grid;place-items:center;font-size:12px;font-weight:700
@@ -119,7 +115,6 @@
   .grid{display:grid;gap:18px}
   .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .span-2{grid-column:span 2}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;min-width:0}
   .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
   .card-title{font-size:14.5px;font-weight:700;letter-spacing:-.1px}
@@ -140,7 +135,7 @@
   .range:hover{color:#fff}
   .range.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
   .chart-wrap{position:relative;margin-top:4px}
-  .chart-wrap svg{width:100%;height:auto;overflow:visible}
+  .chart-wrap svg{width:100%;height:auto;overflow:visible;touch-action:pan-y}
   .chart-tip{
     position:absolute;pointer-events:none;background:#0f172a;color:#fff;padding:8px 11px;border-radius:9px;font-size:11.5px;
     box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-50%,-118%);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5
@@ -232,7 +227,7 @@
   .flow-stat .r{font-weight:700;font-variant-numeric:tabular-nums}
 
   /* modal */
-  .overlay{position:fixed;inset:0;background:rgba(8,15,28,.55);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay{position:fixed;inset:0;background:rgba(8,15,28,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
   .overlay.show{display:flex}
   .modal{background:#fff;border-radius:18px;width:min(460px,100%);box-shadow:0 24px 70px rgba(0,0,0,.25);padding:24px;animation:pop .2s ease}
   @keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
@@ -262,11 +257,12 @@
     .page-title{font-size:16px}
     .page-sub{font-size:11px}
     .topbar .btn-primary{padding:9px 12px;font-size:12px}
+    /* 16px 避免 iOS Safari 聚焦输入框时自动放大页面 */
+    .field input,.field select{font-size:16px}
     .toast{bottom:calc(26px + env(safe-area-inset-bottom))}
   }
   @media(max-width:760px){
     .g-2,.flow-grid{grid-template-columns:1fr}
-    .span-2{grid-column:span 1}
     .donut-row{flex-direction:column;align-items:stretch}
     .donut{margin:0 auto}
     .net-value{font-size:30px}
@@ -317,7 +313,6 @@
       <div class="top-spacer"></div>
       <span class="save-state" id="saveStatus"><i></i><span data-i18n="autoSave">自动保存已开启</span></span>
       <button class="icon-btn" data-action="export" data-i18n-aria="export" aria-label="导出"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
-      <button class="icon-btn" aria-label="通知" data-i18n-aria="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M10 21h4"/></svg><i class="dot"></i></button>
       <div class="avatar">WS</div>
       <button class="btn-primary" data-action="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="addAsset">添加资产</span></button>
     </header>
@@ -474,6 +469,7 @@
     const h=hex.replace('#','');const n=parseInt(h,16);
     return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
   }
+  const safeColor=(c,d)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:d;
 
   const CATS = {
     asset:[
@@ -555,11 +551,11 @@
       dashboard:'总览面板',assets:'我的资产',cashflow:'现金流',goals:'财务目标',
       exportBackup:'导出备份',importBackup:'导入备份',reset:'重置',settings:'设置',
       netWorth:'当前净资产',sideNote:'自动保存在此浏览器 · 可导出备份',
-      menu:'菜单',export:'导出',notifications:'通知',addAsset:'添加资产',
+      menu:'菜单',export:'导出',addAsset:'添加资产',
       todayPrefix:'今天是',todaySuffix:'· 你的资产态势一目了然',autoSave:'自动保存已开启',
       savedAt:'已保存 ',saveFailed:'保存失败',saveFileFail:'保存到文件失败，请导出备份',
       netWorthTrend:'净资产走势',netWorthDesc:'总资产减去总负债 · 按天统计',
-      r6:'6个月',r12:'1年',rAll:'全部',
+      r6:'6个月',r12:'1年',rAll:'2年',
       allocation:'资产配置',allocationDesc:'按资产类别分布',totalAssetsLabel:'总资产',
       topAssets:'资产明细',topAssetsDesc:'按市值排序的前 5 项',viewAll:'查看全部',
       goalProgress:'目标进度',goalProgressDesc:'离目标更近一步',manageGoals:'管理目标',
@@ -572,8 +568,8 @@
       monthlyRecords:'月度收支记录',monthlyRecordsDesc:'可新增、修改或删除每个月的收入与支出',addMonth:'添加月份',
       recentTx:'最近交易',recentTxDesc:'正数表示收入，负数表示支出',addTx:'添加交易',
       financialGoals:'财务目标',financialGoalsDesc:'设定目标金额，持续追踪完成度',newGoal:'新建目标',
-      statTotalAssets:'总资产',statTotalLiabilities:'总负债',statNetInflow:'本月净流入',statRoi:'投资回报率',
-      assetCount:'共 {n} 项资产',debtRatio:'负债率 {n}%',roiFoot:'年初至今 · 跑赢基准 2.1%',
+      statTotalAssets:'总资产',statTotalLiabilities:'总负债',statNetInflow:'本月净流入',
+      assetCount:'共 {n} 项资产',debtRatio:'负债率 {n}%',
       last2Years:'近两年',last2YearsShort:'2Y',
       accountAssets:'账户资产',txNet:'交易净额',netAssets:'净资产',debtRatioLabel:'资产负债率',assetDebtRatio:'资产 / 负债比',
       netCashflow:'净现金流',savingRate:'储蓄率',avgExpense:'月均支出（全部记录）',
@@ -584,7 +580,7 @@
       cat_cash:'现金及存款',cat_stocks:'股票与基金',cat_bonds:'债券',cat_realestate:'房地产',
       cat_retirement:'退休账户',cat_crypto:'数字资产',cat_other:'其他资产',
       cat_mortgage:'住房贷款',cat_credit:'信用卡',cat_autoloan:'汽车贷款',cat_otherdebt:'其他负债',
-      txNetInflow:'交易净流入',thisMonthLabel:'当月',
+      txNetInflow:'交易净流入',
       cancel:'取消',save:'保存',edit:'编辑',clearDraft:'清空草稿',draftCleared:'草稿已清空',saveChanges:'保存修改',
       add:'添加',createGoal:'创建目标',confirmDelete:'确认删除',confirmReset:'确认重置',update:'更新',
       editEntry:'编辑条目',addAssetLiability:'添加资产 / 负债',
@@ -619,11 +615,11 @@
       dashboard:'Dashboard',assets:'My Assets',cashflow:'Cash Flow',goals:'Financial Goals',
       exportBackup:'Export Backup',importBackup:'Import Backup',reset:'Reset',settings:'Settings',
       netWorth:'Net Worth',sideNote:'Auto-saved locally · Export anytime',
-      menu:'Menu',export:'Export',notifications:'Notifications',addAsset:'Add Asset',
+      menu:'Menu',export:'Export',addAsset:'Add Asset',
       todayPrefix:'Today is',todaySuffix:'· Your finances at a glance',autoSave:'Auto-save on',
       savedAt:'Saved ',saveFailed:'Save failed',saveFileFail:'Failed to save to file — please export a backup',
       netWorthTrend:'Net Worth Trend',netWorthDesc:'Total assets minus liabilities · Daily',
-      r6:'6M',r12:'1Y',rAll:'All',
+      r6:'6M',r12:'1Y',rAll:'2Y',
       allocation:'Asset Allocation',allocationDesc:'By asset category',totalAssetsLabel:'Total Assets',
       topAssets:'Top Assets',topAssetsDesc:'Top 5 by value',viewAll:'View All',
       goalProgress:'Goal Progress',goalProgressDesc:'Stay on track',manageGoals:'Manage Goals',
@@ -636,8 +632,8 @@
       monthlyRecords:'Monthly Records',monthlyRecordsDesc:'Add, edit or delete monthly income and expense',addMonth:'Add Month',
       recentTx:'Recent Transactions',recentTxDesc:'Positive = income, negative = expense',addTx:'Add Transaction',
       financialGoals:'Financial Goals',financialGoalsDesc:'Set targets and track your progress',newGoal:'New Goal',
-      statTotalAssets:'Total Assets',statTotalLiabilities:'Total Liabilities',statNetInflow:'Net Inflow This Month',statRoi:'Return on Investment',
-      assetCount:'{n} assets',debtRatio:'Debt ratio {n}%',roiFoot:'YTD · +2.1% vs benchmark',
+      statTotalAssets:'Total Assets',statTotalLiabilities:'Total Liabilities',statNetInflow:'Net Inflow This Month',
+      assetCount:'{n} assets',debtRatio:'Debt ratio {n}%',
       last2Years:'2 years',last2YearsShort:'2Y',
       accountAssets:'Account Assets',txNet:'Net Transactions',netAssets:'Net Worth',debtRatioLabel:'Debt Ratio',assetDebtRatio:'Assets / Liabilities',
       netCashflow:'Net Cash Flow',savingRate:'Savings Rate',avgExpense:'Avg. Monthly Expense (all)',
@@ -648,7 +644,7 @@
       cat_cash:'Cash & Deposits',cat_stocks:'Stocks & Funds',cat_bonds:'Bonds',cat_realestate:'Real Estate',
       cat_retirement:'Retirement Accounts',cat_crypto:'Digital Assets',cat_other:'Other Assets',
       cat_mortgage:'Mortgage',cat_credit:'Credit Cards',cat_autoloan:'Auto Loan',cat_otherdebt:'Other Debt',
-      txNetInflow:'Net Transaction Inflow',thisMonthLabel:'This Month',
+      txNetInflow:'Net Transaction Inflow',
       cancel:'Cancel',save:'Save',edit:'Edit',clearDraft:'Clear Draft',draftCleared:'Draft cleared',saveChanges:'Save Changes',
       add:'Add',createGoal:'Create Goal',confirmDelete:'Confirm Delete',confirmReset:'Confirm Reset',update:'Update',
       editEntry:'Edit Item',addAssetLiability:'Add Asset / Liability',
@@ -879,7 +875,7 @@
       '</svg>';
     $('#netChart').innerHTML=svg+'<div class="chart-tip" id="netTip"></div>';
     const svgEl=$('#netSvg'),hit=$('#hit'),tip=$('#netTip'),g=$('#hoverG');
-    hit.addEventListener('mousemove',e=>{
+    const showTip=e=>{
       if(!svgEl.isConnected||!hit.isConnected)return;
       const box=svgEl.getBoundingClientRect();
       if(!box.width)return;
@@ -894,8 +890,10 @@
       g.style.display='';
       tip.innerHTML=p.full+'<b>'+money(p.value)+'</b>';
       tip.style.left=(x(i)/W*100)+'%';tip.style.top=(y(p.value)/H*100)+'%';tip.style.opacity=1;
-    });
-    hit.addEventListener('mouseleave',()=>{if(g.isConnected)g.style.display='none';if(tip.isConnected)tip.style.opacity=0;});
+    };
+    hit.addEventListener('pointermove',showTip);
+    hit.addEventListener('pointerdown',showTip);
+    hit.addEventListener('pointerleave',()=>{if(g.isConnected)g.style.display='none';if(tip.isConnected)tip.style.opacity=0;});
   }
 
   function donut(el,items,total,centerLabel){
@@ -963,18 +961,19 @@
     const cfRows=cashflowSeries();
     const cf=currentCashflow(cfRows);
     const saving=cf.income>0?(cf.income-cf.expense)/cf.income*100:0;
+    const savingBar=Math.max(0,Math.min(100,saving));
     const avgExpense=cfRows.length?cfRows.reduce((s,r)=>s+(Number(r.expense)||0),0)/cfRows.length:0;
     const stats=[
       {label:t('statTotalAssets'),value:money(tot.asset),foot:t('assetCount',{n:data.accounts.filter(a=>a.side==='asset').length}),icon:'wallet',color:'#2563eb',iconBg:'#eff6ff',bar:100,barColor:'#2563eb'},
       {label:t('statTotalLiabilities'),value:money(tot.liability),foot:t('debtRatio',{n:tot.asset?(tot.liability/tot.asset*100).toFixed(1):'0.0'}),icon:'credit',color:'#ef4444',iconBg:'#fef2f2',bar:tot.asset?Math.min(100,tot.liability/tot.asset*100):0,barColor:'#ef4444'},
-      {label:t('statNetInflow'),value:money(cf.income-cf.expense),foot:t('income')+' '+compact(cf.income)+' · '+t('expense')+' '+compact(cf.expense),icon:'spending',color:'#10b981',iconBg:'#ecfdf5',bar:saving,barColor:'#10b981'},
-      {label:t('statRoi'),value:'+8.6%',foot:t('roiFoot'),icon:'return',color:'#6366f1',iconBg:'#eef2ff',bar:72,barColor:'#6366f1'}
+      {label:t('statNetInflow'),value:money(cf.income-cf.expense),foot:t('income')+' '+compact(cf.income)+' · '+t('expense')+' '+compact(cf.expense),icon:'spending',color:'#10b981',iconBg:'#ecfdf5',bar:savingBar,barColor:'#10b981'},
+      {label:t('savingRate'),value:saving.toFixed(1)+'%',foot:t('netCashflow')+' '+money(cf.income-cf.expense),icon:'return',color:'#6366f1',iconBg:'#eef2ff',bar:savingBar,barColor:'#6366f1'}
     ];
     $('#stats').innerHTML=stats.map(s=>'<div class="card stat"><div class="stat-top"><div class="stat-ico" style="background:'+s.iconBg+';color:'+s.color+'">'+ico(s.icon,s.color)+'</div><span class="stat-label">'+s.label+'</span></div><div class="stat-value">'+s.value+'</div><div class="mini-bar"><i style="width:'+s.bar+'%;background:'+s.barColor+'"></i></div><div class="stat-foot">'+s.foot+'</div></div>').join('');
 
     const topAssets=data.accounts.filter(a=>a.side==='asset').sort((a,b)=>b.value-a.value).slice(0,5);
     $('#previewAssets').innerHTML='<table class="table"><thead><tr><th>'+t('fieldName')+'</th><th class="hide-sm">'+t('category')+'</th><th class="num">'+t('value')+'</th></tr></thead><tbody>'+
-      topAssets.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+esc(a.name)+'</div><div class="asset-note">'+esc(a.note)+'</div></div></div></td><td class="hide-sm"><span class="tag">'+c.name+'</span></td><td class="num">'+money(a.value)+'</td></tr>';}).join('')+'</tbody></table>';
+      topAssets.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+esc(a.name)+'</div><div class="asset-note">'+esc(a.note)+'</div></div></div></td><td class="hide-sm"><span class="tag">'+esc(c.name)+'</span></td><td class="num">'+money(a.value)+'</td></tr>';}).join('')+'</tbody></table>';
 
     $('#previewGoals').innerHTML=data.goals.slice(0,3).map(g=>goalRow(g)).join('');
     cashChart($('#cashChartDash'));
@@ -1014,19 +1013,22 @@
     $('#goalCards').innerHTML=data.goals.map(g=>goalCard(g)).join('');
   }
 
+  function goalPct(g){
+    return Math.max(0,Math.min(100,Math.round((Number(g.current)||0)/(Number(g.target)||1)*100)));
+  }
   function goalRow(g){
-    const p=Math.min(100,Math.round(g.current/g.target*100));
-    return '<div style="padding:12px 0;border-bottom:1px solid #f1f4f9"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px;min-width:0"><div class="asset-ico" style="background:'+tint(g.color,.12)+';color:'+g.color+'">'+ico(g.icon||'target',g.color)+'</div><div><div class="asset-name">'+esc(g.name)+'</div><div class="asset-note">'+t('target')+' '+money(g.target)+'</div></div></div><b style="font-size:13px;color:'+g.color+'">'+p+'%</b></div><div class="mini-bar" style="margin-top:9px"><i style="width:'+p+'%;background:'+g.color+'"></i></div></div>';
+    const p=goalPct(g),col=safeColor(g.color,'#6366f1');
+    return '<div style="padding:12px 0;border-bottom:1px solid #f1f4f9"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px;min-width:0"><div class="asset-ico" style="background:'+tint(col,.12)+';color:'+col+'">'+ico(g.icon||'target',col)+'</div><div><div class="asset-name">'+esc(g.name)+'</div><div class="asset-note">'+t('target')+' '+money(g.target)+'</div></div></div><b style="font-size:13px;color:'+col+'">'+p+'%</b></div><div class="mini-bar" style="margin-top:9px"><i style="width:'+p+'%;background:'+col+'"></i></div></div>';
   }
   function goalCard(g){
-    const p=Math.min(100,Math.round(g.current/g.target*100));
-    return '<div class="card goal-card"><div class="goal-top"><div class="goal-ico" style="background:'+tint(g.color,.12)+';color:'+g.color+'">'+ico(g.icon||'target',g.color)+'</div><div class="goal-pct-big" style="color:'+g.color+'">'+p+'%</div></div>'+
+    const p=goalPct(g),col=safeColor(g.color,'#6366f1'),gid=esc(g.id);
+    return '<div class="card goal-card"><div class="goal-top"><div class="goal-ico" style="background:'+tint(col,.12)+';color:'+col+'">'+ico(g.icon||'target',col)+'</div><div class="goal-pct-big" style="color:'+col+'">'+p+'%</div></div>'+
       '<div class="goal-name">'+esc(g.name)+'</div><div class="goal-meta">'+t('completedOf',{a:money(g.current),b:money(g.target)})+'</div>'+
-      '<div class="goal-bar"><i style="width:'+p+'%;background:linear-gradient(90deg,'+tint(g.color,.65)+','+g.color+')"></i></div>'+
+      '<div class="goal-bar"><i style="width:'+p+'%;background:linear-gradient(90deg,'+tint(col,.65)+','+col+')"></i></div>'+
       '<div class="goal-foot"><span>'+t('remaining')+' <b>'+money(Math.max(0,g.target-g.current))+'</b></span>'+
-      '<span style="display:flex;align-items:center;gap:9px"><button class="link-btn" data-action="goal-update" data-id="'+g.id+'">'+t('updateProgress')+'</button>'+
-      '<button class="mini-btn" data-action="goal-edit" data-id="'+g.id+'" title="'+t('edit')+'">'+ico('edit')+'</button>'+
-      '<button class="mini-btn danger" data-action="goal-del" data-id="'+g.id+'" title="'+t('confirmDelete')+'">'+ico('trash')+'</button></span></div></div>';
+      '<span style="display:flex;align-items:center;gap:9px"><button class="link-btn" data-action="goal-update" data-id="'+gid+'">'+t('updateProgress')+'</button>'+
+      '<button class="mini-btn" data-action="goal-edit" data-id="'+gid+'" title="'+t('edit')+'">'+ico('edit')+'</button>'+
+      '<button class="mini-btn danger" data-action="goal-del" data-id="'+gid+'" title="'+t('confirmDelete')+'">'+ico('trash')+'</button></span></div></div>';
   }
   function accountTable(){
     const groups=[{side:'asset',title:t('asset')},{side:'liability',title:t('liability')}];
@@ -1036,7 +1038,7 @@
       html+='<div style="padding:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--ink-3)">'+grp.title+' · '+rows.length+'</div>';
       if(!rows.length){html+='<div class="empty">'+t('emptyAccounts')+'</div>';return;}
       html+='<table class="table"><thead><tr><th>'+t('fieldName')+'</th><th class="hide-sm">'+t('category')+'</th><th class="num">'+t('amount')+'</th><th class="num" style="width:80px">'+t('actions')+'</th></tr></thead><tbody>'+
-        rows.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+esc(a.name)+'</div><div class="asset-note">'+esc(a.note)+'</div></div></div></td><td class="hide-sm"><span class="tag">'+c.name+'</span></td><td class="num '+(a.side==='liability'?'neg':'')+'">'+money(a.value)+'</td><td><div class="row-actions"><button class="mini-btn" data-action="edit" data-id="'+a.id+'" title="'+t('edit')+'">'+ico('edit')+'</button><button class="mini-btn danger" data-action="del" data-id="'+a.id+'" title="'+t('confirmDelete')+'">'+ico('trash')+'</button></div></td></tr>';}).join('')+'</tbody></table>';
+        rows.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+esc(a.name)+'</div><div class="asset-note">'+esc(a.note)+'</div></div></div></td><td class="hide-sm"><span class="tag">'+esc(c.name)+'</span></td><td class="num '+(a.side==='liability'?'neg':'')+'">'+money(a.value)+'</td><td><div class="row-actions"><button class="mini-btn" data-action="edit" data-id="'+esc(a.id)+'" title="'+t('edit')+'">'+ico('edit')+'</button><button class="mini-btn danger" data-action="del" data-id="'+esc(a.id)+'" title="'+t('confirmDelete')+'">'+ico('trash')+'</button></div></td></tr>';}).join('')+'</tbody></table>';
     });
     return html;
   }
@@ -1236,7 +1238,7 @@
         data=Object.assign(base,parsed);
         if(!Array.isArray(data.cashflow))data.cashflow=base.cashflow;
         if(!Array.isArray(data.transactions))data.transactions=base.transactions;
-        if(data.lang==='en')lang='en';
+        if(data.lang==='en'||data.lang==='zh')lang=data.lang;
         save();applyLangUI();render();toast(t('backupImported'));
       }catch(err){toast(t('importFailed')+err.message);}
       e.target.value='';
@@ -1264,6 +1266,7 @@
   }
 
   document.addEventListener('click',e=>{
+    if(!e.target.closest('#sidebar')&&!e.target.closest('[data-action="menu"]'))$('#sidebar').classList.remove('open');
     const nav=e.target.closest('[data-view]');
     if(nav){switchView(nav.dataset.view);return;}
     const range=e.target.closest('[data-range]');
@@ -1339,7 +1342,7 @@
       data=server;
       if(!Array.isArray(data.cashflow))data.cashflow=cloneDefault().cashflow;
       if(!Array.isArray(data.transactions))data.transactions=cloneDefault().transactions;
-      lang=data.lang==='en'?'en':'zh';
+      if(data.lang==='en'||data.lang==='zh')lang=data.lang;
       try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
       applyLangUI();
       render();updateSaveStatus(true);

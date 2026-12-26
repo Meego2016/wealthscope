@@ -28,20 +28,6 @@ def make_icon(rounded: bool = False) -> Image.Image:
     return img
 
 
-MANIFEST = """{
-  "name": "WealthScope · 个人资产全景",
-  "short_name": "WealthScope",
-  "start_url": ".",
-  "display": "standalone",
-  "background_color": "#f4f6fb",
-  "theme_color": "#0b1220",
-  "icons": [
-    { "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any maskable" }
-  ]
-}
-"""
-
-
 def main() -> None:
     icon = make_icon()
     rounded = make_icon(rounded=True)
@@ -52,8 +38,7 @@ def main() -> None:
     (ROOT / "www").mkdir(parents=True, exist_ok=True)
     icon.save(ROOT / "www" / "icon.png")
     icon.save(ROOT / "ios" / "App" / "App" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-512@2x.png")
-    for folder in (ROOT, ROOT / "www"):
-        (folder / "manifest.json").write_text(MANIFEST, encoding="utf-8")
+    (ROOT / "www" / "manifest.json").write_text((ROOT / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8")
 
     mipmaps = {
         "mdpi": 48,

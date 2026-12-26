@@ -4,7 +4,7 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop + Android / iOS mobile · Data stays on your machine
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.1-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.2-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
 
 ---
 
@@ -91,8 +91,10 @@ npm start
 ### 桌面版（打包）/ Desktop App (Build)
 
 ```bash
-npm run dist       # NSIS 安装包
-npm run dist:dir   # 免安装目录版
+npm run dist       # NSIS 安装包（Windows）
+npm run dist:dir   # 免安装目录版（Windows）
+npm run dist:mac   # DMG 安装包（需在 macOS 上执行）
+npm run dist:linux # AppImage 安装包（Linux）
 ```
 
 项目自带 `.npmrc` 配置了国内镜像（npm、Electron、electron-builder 二进制），在国内网络下也能顺利完成安装与打包。每次发布请递增 `package.json` 中的 `version`，避免新旧产物同名覆盖。
