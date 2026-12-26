@@ -4,7 +4,7 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop + Android / iOS mobile · Data stays on your machine
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.3-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.4-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
 
 ---
 
@@ -17,7 +17,7 @@
 - **多端形态、数据本地**：网页版、桌面版、Android / iOS 原生版与 iPhone 主屏幕 PWA，数据始终留在本地，可通过 JSON 备份互传
 - **五维财务全景**：资产、负债、现金流、目标、交易一体呈现，净资产走势精确到天
 - **表单草稿自动恢复**：填一半关掉再打开，内容还在
-- **中英双语 + 国内镜像**：设置中一键切换中文 / English，打包走国内镜像，网络再差也能构建
+- **中英双语 + 多货币单位 + 国内镜像**：设置中一键切换中文 / English 与 8 种货币显示单位，打包走国内镜像，网络再差也能构建
 
 **English**
 
@@ -26,7 +26,7 @@
 - **Multiple forms, local data**: web app, Electron desktop, Android / iOS native apps, and iPhone home-screen PWA — data stays local and transfers via JSON backup
 - **Five-dimension overview**: assets, liabilities, cash flow, goals and transactions, with daily net worth trend
 - **Draft recovery**: pick up right where you left off, even after closing a form
-- **Bilingual UI & China mirrors**: switch between Chinese and English in Settings; domestic build mirrors for reliable packaging
+- **Bilingual UI, currency units & China mirrors**: switch between Chinese, English and 8 display currency units in Settings; domestic build mirrors for reliable packaging
 
 ---
 
@@ -55,8 +55,8 @@ WealthScope 是一个注重隐私的本地个人资产管理工具。它以「�
 | 现金流月度记录与趋势图表 | Monthly cash flow tracking with trend charts |
 | 财务目标进度追踪（可增删改名称 / 金额 / 图标 / 颜色） | Financial goals with full edit/delete (name, amount, icon, color) |
 | 交易流水记录，金额计入总资产与月度收支 | Transaction history reflected in total assets and monthly cash flow |
-| 净资产走势图（按天颗粒度，悬停查看具体日期）与资产负债率等指标 | Daily-granularity net worth trend with exact-date tooltips, debt ratio and more |
-| 中英双语界面，设置中切换并随数据保存 | Chinese / English interface, switchable in Settings and saved with data |
+| 净资产走势图（按天颗粒度，1天 / 1周 / 1月 / 3月 / 6月 / 今年至今 / 1年 / 2年区间切换，悬停查看具体日期）与资产负债率等指标 | Daily-granularity net worth trend with 1D / 1W / 1M / 3M / 6M / YTD / 1Y / 2Y ranges, exact-date tooltips, debt ratio and more |
+| 中英双语界面与 8 种货币显示单位，设置中切换并随数据保存（仅更换符号与标签，不换算汇率） | Chinese / English interface and 8 display currency units, switchable in Settings and saved with data (display symbol only, no FX conversion) |
 | 自动保存 + 表单草稿恢复，数据落盘不丢失 | Auto-save and draft recovery with on-disk persistence |
 | JSON 备份导入 / 导出 | JSON backup import & export |
 | 网页版 + 桌面版 + Android / iOS + PWA，备份可跨平台迁移 | Web, desktop, Android/iOS and PWA editions with JSON backup migration |

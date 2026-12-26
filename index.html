@@ -552,9 +552,12 @@
   if(!Array.isArray(data.cashflow)) data.cashflow=cloneDefault().cashflow;
   if(!Array.isArray(data.transactions)) data.transactions=cloneDefault().transactions;
 
-  const LANG_STORE='wealthscope_lang';
+  const LANG_STORE='wealthscope_lang',CURRENCY_STORE='wealthscope_currency';
   let lang=data.lang==='zh'?'zh':'en';
   try{if(!data.lang&&localStorage.getItem(LANG_STORE)==='zh')lang='zh';}catch(e){}
+  const CURRENCIES={CNY:'¥',USD:'$',EUR:'€',GBP:'£',JPY:'¥',HKD:'HK$',TWD:'NT$',KRW:'₩'};
+  let currency=CURRENCIES[data.currency]?data.currency:'CNY';
+  try{if(!data.currency&&CURRENCIES[localStorage.getItem(CURRENCY_STORE)])currency=localStorage.getItem(CURRENCY_STORE);}catch(e){}
   const I18N={
     zh:{
       brandSub:'资产全景',workspace:'工作台',tools:'工具',
@@ -595,19 +598,20 @@
       add:'添加',createGoal:'创建目标',confirmDelete:'确认删除',confirmReset:'确认重置',update:'更新',
       editEntry:'编辑条目',addAssetLiability:'添加资产 / 负债',
       newFinancialGoal:'新建财务目标',editFinancialGoal:'编辑财务目标',deleteGoal:'删除目标',
-      updateGoalProgress:'更新「{n}」进度',savedAmount:'当前已积累金额（元）',targetAmount:'目标金额：',
+      updateGoalProgress:'更新「{n}」进度',savedAmount:'当前已积累金额（{cur}）',targetAmount:'目标金额：',
       addMonthly:'添加月度收支',editMonthly:'编辑 {n} 收支',deleteMonth:'删除月份',
       deleteMonthMsg:'确定删除「{n}」的收支记录吗？此操作不可撤销。',
       addTransaction:'添加交易',editTransaction:'编辑交易',deleteTransaction:'删除交易',
       deleteEntry:'删除条目',deleteConfirmMsg:'确定删除「{n}」吗？此操作不可撤销。',
       resetSample:'重置为示例数据',resetSampleMsg:'这将清除你当前的所有修改，恢复初始示例数据。',
       displayLanguage:'显示语言',languageHint:'选择界面显示语言，设置会随数据自动保存。',zhLabel:'中文（简体）',enLabel:'English',
+      currencyLabel:'货币单位',currencyHint:'选择金额显示单位，仅更改符号与标签，不自动换算汇率。',currencyChanged:'已切换货币单位',settingsSaved:'设置已保存',
       fieldName:'名称',namePlaceholder:'例如：指数基金账户',fieldType:'类型',asset:'资产',liability:'负债',
-      fieldCategory:'类别',fieldAmount:'金额（元）',fieldNote:'备注',notePlaceholder:'选填',
-      fieldGoalName:'目标名称',goalNamePlaceholder:'例如：换新电脑',fieldTarget:'目标金额（元）',fieldCurrent:'当前金额（元）',
+      fieldCategory:'类别',fieldAmount:'金额（{cur}）',fieldNote:'备注',notePlaceholder:'选填',
+      fieldGoalName:'目标名称',goalNamePlaceholder:'例如：换新电脑',fieldTarget:'目标金额（{cur}）',fieldCurrent:'当前金额（{cur}）',
       fieldIcon:'图标',fieldIconColor:'图标颜色',fieldMonth:'月份',monthPlaceholder:'例如：7月',
-      fieldIncome:'收入（元）',fieldExpense:'支出（元）',fieldTxName:'交易名称',txNamePlaceholder:'例如：工资入账',
-      fieldDate:'日期',fieldTxAmount:'金额（元，收入填正数、支出填负数）',txAmountPlaceholder:'例如：5000.00 或 -320.00',
+      fieldIncome:'收入（{cur}）',fieldExpense:'支出（{cur}）',fieldTxName:'交易名称',txNamePlaceholder:'例如：工资入账',
+      fieldDate:'日期',fieldTxAmount:'金额（{cur}，收入填正数、支出填负数）',txAmountPlaceholder:'例如：5000.00 或 -320.00',
       icon_target:'靶心',icon_save:'储蓄',icon_realestate:'房产',icon_retirement:'退休',icon_wallet:'钱包',icon_spending:'消费',
       color_indigo:'靛蓝',color_green:'绿色',color_orange:'橙色',color_purple:'紫色',color_teal:'青色',color_red:'红色',
       updatedEntry:'已更新条目',addedEntry:'已添加条目',deletedEntry:'已删除条目',
@@ -659,19 +663,20 @@
       add:'Add',createGoal:'Create Goal',confirmDelete:'Confirm Delete',confirmReset:'Confirm Reset',update:'Update',
       editEntry:'Edit Item',addAssetLiability:'Add Asset / Liability',
       newFinancialGoal:'New Financial Goal',editFinancialGoal:'Edit Financial Goal',deleteGoal:'Delete Goal',
-      updateGoalProgress:'Update "{n}" Progress',savedAmount:'Current Saved Amount (CNY)',targetAmount:'Target: ',
+      updateGoalProgress:'Update "{n}" Progress',savedAmount:'Current Saved Amount ({cur})',targetAmount:'Target: ',
       addMonthly:'Add Monthly Income & Expense',editMonthly:'Edit {n} Income & Expense',deleteMonth:'Delete Month',
       deleteMonthMsg:'Delete income & expense records for "{n}"? This cannot be undone.',
       addTransaction:'Add Transaction',editTransaction:'Edit Transaction',deleteTransaction:'Delete Transaction',
       deleteEntry:'Delete Item',deleteConfirmMsg:'Delete "{n}"? This cannot be undone.',
       resetSample:'Reset to Sample Data',resetSampleMsg:'This will erase all your changes and restore the initial sample data.',
       displayLanguage:'Display Language',languageHint:'Choose the interface language. Your choice is saved with your data.',zhLabel:'中文（简体）',enLabel:'English',
+      currencyLabel:'Currency Unit',currencyHint:'Choose the display currency. Only the symbol and labels change; amounts are not converted.',currencyChanged:'Currency updated',settingsSaved:'Settings saved',
       fieldName:'Name',namePlaceholder:'e.g. Index Fund Account',fieldType:'Type',asset:'Asset',liability:'Liability',
-      fieldCategory:'Category',fieldAmount:'Amount (CNY)',fieldNote:'Note',notePlaceholder:'Optional',
-      fieldGoalName:'Goal Name',goalNamePlaceholder:'e.g. New Laptop',fieldTarget:'Target Amount (CNY)',fieldCurrent:'Current Amount (CNY)',
+      fieldCategory:'Category',fieldAmount:'Amount ({cur})',fieldNote:'Note',notePlaceholder:'Optional',
+      fieldGoalName:'Goal Name',goalNamePlaceholder:'e.g. New Laptop',fieldTarget:'Target Amount ({cur})',fieldCurrent:'Current Amount ({cur})',
       fieldIcon:'Icon',fieldIconColor:'Icon Color',fieldMonth:'Month',monthPlaceholder:'e.g. Jul',
-      fieldIncome:'Income (CNY)',fieldExpense:'Expense (CNY)',fieldTxName:'Transaction Name',txNamePlaceholder:'e.g. Salary',
-      fieldDate:'Date',fieldTxAmount:'Amount (CNY, + income / - expense)',txAmountPlaceholder:'e.g. 5000.00 or -320.00',
+      fieldIncome:'Income ({cur})',fieldExpense:'Expense ({cur})',fieldTxName:'Transaction Name',txNamePlaceholder:'e.g. Salary',
+      fieldDate:'Date',fieldTxAmount:'Amount ({cur}, + income / - expense)',txAmountPlaceholder:'e.g. 5000.00 or -320.00',
       icon_target:'Target',icon_save:'Savings',icon_realestate:'Property',icon_retirement:'Retirement',icon_wallet:'Wallet',icon_spending:'Spending',
       color_indigo:'Indigo',color_green:'Green',color_orange:'Orange',color_purple:'Purple',color_teal:'Teal',color_red:'Red',
       updatedEntry:'Item updated',addedEntry:'Item added',deletedEntry:'Item deleted',
@@ -687,6 +692,7 @@
   };
   function t(k,vals){
     let s=(I18N[lang]&&I18N[lang][k])||I18N.zh[k]||k;
+    if(s.includes('{cur}'))s=s.replace(/\{cur\}/g,currency);
     if(vals)Object.keys(vals).forEach(key=>{s=s.replace(new RegExp('\\{'+key+'\\}','g'),vals[key]);});
     return s;
   }
@@ -726,7 +732,7 @@
   // 本地存储即时回退；同时串行写入磁盘文件，重启浏览器也不会丢
   let saveChain=Promise.resolve();
   function save(){
-    try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
+    try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);localStorage.setItem(CURRENCY_STORE,currency);}catch(e){}
     const snapshot=JSON.stringify(data);
     if(nativeStore){
       saveChain=saveChain.then(()=>nativeStore.set('wealthscope_data',snapshot))
@@ -747,15 +753,16 @@
   const $=s=>document.querySelector(s);
   const round2=n=>Math.round((Number(n)||0)*100)/100;
   const fmt2=n=>Math.abs(Number(n)||0).toLocaleString(lang==='en'?'en-US':'zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const money=n=>{const v=Number(n)||0;return (v<0?'-':'')+'¥'+fmt2(v);};
+  const curSym=()=>CURRENCIES[currency]||'¥';
+  const money=n=>{const v=Number(n)||0;return (v<0?'-':'')+curSym()+fmt2(v);};
   const compact=n=>{
     const v=Number(n)||0,sign=v<0?'-':'',a=Math.abs(v);
     if(lang==='en'){
-      if(a>=1000000)return sign+'¥'+fmt2(a/1000000)+'M';
-      if(a>=10000)return sign+'¥'+fmt2(a/1000)+'k';
+      if(a>=1000000)return sign+curSym()+fmt2(a/1000000)+'M';
+      if(a>=10000)return sign+curSym()+fmt2(a/1000)+'k';
       return money(v);
     }
-    return a>=10000?sign+'¥'+fmt2(a/10000)+'万':money(v);
+    return a>=10000?sign+curSym()+fmt2(a/10000)+'万':money(v);
   };
   const numInput=v=>(v===''||v===null||v===undefined)?'':(Number(v)||0).toFixed(2);
 
@@ -1269,6 +1276,7 @@
         if(!Array.isArray(data.cashflow))data.cashflow=base.cashflow;
         if(!Array.isArray(data.transactions))data.transactions=base.transactions;
         if(data.lang==='en'||data.lang==='zh')lang=data.lang;
+        if(CURRENCIES[data.currency])currency=data.currency;
         save();applyLangUI();render();toast(t('backupImported'));
       }catch(err){toast(t('importFailed')+err.message);}
       e.target.value='';
@@ -1286,12 +1294,18 @@
     const cur=lang;
     const body='<p style="font-size:12px;color:var(--ink-3);margin:0 0 14px">'+t('languageHint')+'</p>'+
       '<div class="field"><label>'+t('displayLanguage')+'</label>'+
-      '<select name="lang"><option value="en"'+(cur==='en'?' selected':'')+'>'+t('enLabel')+'</option><option value="zh"'+(cur==='zh'?' selected':'')+'>'+t('zhLabel')+'</option></select></div>';
+      '<select name="lang"><option value="en"'+(cur==='en'?' selected':'')+'>'+t('enLabel')+'</option><option value="zh"'+(cur==='zh'?' selected':'')+'>'+t('zhLabel')+'</option></select></div>'+
+      '<p style="font-size:12px;color:var(--ink-3);margin:0 0 10px">'+t('currencyHint')+'</p>'+
+      '<div class="field"><label>'+t('currencyLabel')+'</label>'+
+      '<select name="currency">'+Object.keys(CURRENCIES).map(c=>'<option value="'+c+'"'+(currency===c?' selected':'')+'>'+c+' '+CURRENCIES[c]+'</option>').join('')+'</select></div>';
     openModal(t('settings'),body,fd=>{
-      const next=fd.get('lang')==='zh'?'zh':'en';
-      lang=next;data.lang=next;
+      const nextLang=fd.get('lang')==='zh'?'zh':'en';
+      const nextCur=CURRENCIES[fd.get('currency')]?fd.get('currency'):'CNY';
+      const langChanged=nextLang!==lang,curChanged=nextCur!==currency;
+      lang=nextLang;data.lang=nextLang;
+      currency=nextCur;data.currency=nextCur;
       save();applyLangUI();render();
-      toast(t('langChanged'));
+      toast(t(langChanged?'langChanged':curChanged?'currencyChanged':'settingsSaved'));
     },t('save'));
   }
 
@@ -1341,9 +1355,10 @@
     else if(act==='settings') openSettings();
     else if(act==='reset'){
       confirmModal(t('resetSample'),t('resetSampleMsg'),()=>{
-        const keepLang=data.lang;
+        const keepLang=data.lang,keepCur=data.currency;
         data=cloneDefault();
         if(keepLang)data.lang=keepLang;
+        if(keepCur)data.currency=keepCur;
         save();render();toast(t('sampleRestored'));
       });
     }
@@ -1373,7 +1388,8 @@
       if(!Array.isArray(data.cashflow))data.cashflow=cloneDefault().cashflow;
       if(!Array.isArray(data.transactions))data.transactions=cloneDefault().transactions;
       if(data.lang==='en'||data.lang==='zh')lang=data.lang;
-      try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);}catch(e){}
+      if(CURRENCIES[data.currency])currency=data.currency;
+      try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(LANG_STORE,lang);localStorage.setItem(CURRENCY_STORE,currency);}catch(e){}
       applyLangUI();
       render();updateSaveStatus(true);
     }else{
