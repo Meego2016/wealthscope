@@ -4,7 +4,7 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop + Android / iOS mobile · Data stays on your machine
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.2-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.3-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
 
 ---
 
