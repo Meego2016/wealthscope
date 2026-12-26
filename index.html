@@ -130,7 +130,9 @@
   .delta.up{color:#6ee7b7;background:rgba(16,185,129,.14)}
   .delta.down{color:#fca5a5;background:rgba(239,68,68,.14)}
   .delta svg{width:13px;height:13px}
-  .ranges{display:flex;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:10px;flex-shrink:0}
+  .ranges{display:flex;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:10px;flex-shrink:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .ranges::-webkit-scrollbar{display:none}
+  .range{flex:0 0 auto}
   .range{border:0;background:transparent;color:#93a6c4;font-size:11.5px;padding:5px 10px;border-radius:7px;transition:.15s;white-space:nowrap}
   .range:hover{color:#fff}
   .range.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
@@ -267,9 +269,12 @@
     .donut{margin:0 auto}
     .net-value{font-size:30px}
     .hero .card-head{flex-direction:column;gap:10px}
+    .hero .ranges{align-self:flex-start}
     .table .hide-sm{display:none}
   }
   @media(max-width:420px){
+    .ranges{gap:2px}
+    .range{padding:5px 6px;font-size:11px}
     .topbar .btn-primary span{display:none}
     .topbar .btn-primary{width:36px;height:36px;padding:0;justify-content:center}
   }
@@ -325,9 +330,14 @@
             <div class="card-head">
               <div><div class="card-title" data-i18n="netWorthTrend">净资产走势</div><div class="card-desc" data-i18n="netWorthDesc">总资产减去总负债 · 按天统计</div></div>
               <div class="ranges" id="ranges">
-                <button class="range" data-range="6" data-i18n="r6">6个月</button>
-                <button class="range active" data-range="12" data-i18n="r12">1年</button>
-                <button class="range" data-range="24" data-i18n="rAll">全部</button>
+                <button class="range" data-range="1D" data-i18n="r1d">1D</button>
+                <button class="range" data-range="1W" data-i18n="r1w">1W</button>
+                <button class="range" data-range="1M" data-i18n="r1m">1M</button>
+                <button class="range" data-range="3M" data-i18n="r3m">3M</button>
+                <button class="range" data-range="6M" data-i18n="r6m">6M</button>
+                <button class="range" data-range="YTD" data-i18n="rytd">YTD</button>
+                <button class="range active" data-range="1Y" data-i18n="r1y">1Y</button>
+                <button class="range" data-range="2Y" data-i18n="r2y">2Y</button>
               </div>
             </div>
             <div class="net-value" id="netValue">—</div>
@@ -555,7 +565,7 @@
       todayPrefix:'今天是',todaySuffix:'· 你的资产态势一目了然',autoSave:'自动保存已开启',
       savedAt:'已保存 ',saveFailed:'保存失败',saveFileFail:'保存到文件失败，请导出备份',
       netWorthTrend:'净资产走势',netWorthDesc:'总资产减去总负债 · 按天统计',
-      r6:'6个月',r12:'1年',rAll:'2年',
+      r1d:'1天',r1w:'1周',r1m:'1月',r3m:'3月',r6m:'6个月',rytd:'今年至今',r1y:'1年',r2y:'2年',
       allocation:'资产配置',allocationDesc:'按资产类别分布',totalAssetsLabel:'总资产',
       topAssets:'资产明细',topAssetsDesc:'按市值排序的前 5 项',viewAll:'查看全部',
       goalProgress:'目标进度',goalProgressDesc:'离目标更近一步',manageGoals:'管理目标',
@@ -619,7 +629,7 @@
       todayPrefix:'Today is',todaySuffix:'· Your finances at a glance',autoSave:'Auto-save on',
       savedAt:'Saved ',saveFailed:'Save failed',saveFileFail:'Failed to save to file — please export a backup',
       netWorthTrend:'Net Worth Trend',netWorthDesc:'Total assets minus liabilities · Daily',
-      r6:'6M',r12:'1Y',rAll:'2Y',
+      r1d:'1D',r1w:'1W',r1m:'1M',r3m:'3M',r6m:'6M',rytd:'YTD',r1y:'1Y',r2y:'2Y',
       allocation:'Asset Allocation',allocationDesc:'By asset category',totalAssetsLabel:'Total Assets',
       topAssets:'Top Assets',topAssetsDesc:'Top 5 by value',viewAll:'View All',
       goalProgress:'Goal Progress',goalProgressDesc:'Stay on track',manageGoals:'Manage Goals',
@@ -801,11 +811,26 @@
   }
 
   // 按天反推净资产走势：末端锚定当前净资产，逐日扣除当日现金流/交易净额
+  function monthsAgo(d,n){
+    const y=d.getFullYear(),m=d.getMonth()-n,day=Math.min(d.getDate(),new Date(y,m+1,0).getDate());
+    return new Date(y,m,day);
+  }
+  const RANGE_START={
+    '1D':d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-1),
+    '1W':d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-7),
+    '1M':d=>monthsAgo(d,1),
+    '3M':d=>monthsAgo(d,3),
+    '6M':d=>monthsAgo(d,6),
+    'YTD':d=>new Date(d.getFullYear()-1,11,31),
+    '1Y':d=>monthsAgo(d,12),
+    '2Y':d=>monthsAgo(d,24)
+  };
+  const RANGE_LABEL={'1D':'r1d','1W':'r1w','1M':'r1m','3M':'r3m','6M':'r6m','YTD':'rytd','1Y':'r1y','2Y':'r2y'};
+  const activeRange=()=>document.querySelector('.range.active')?.dataset.range||'1Y';
   function history(range){
     const today=new Date();today.setHours(0,0,0,0);
-    const start=new Date(today.getFullYear(),today.getMonth()-range,today.getDate());
-    if(start>today)start.setDate(1);
-    const days=Math.round((today-start)/86400000)+1;
+    const start=(RANGE_START[range]||RANGE_START['1Y'])(today);
+    const days=Math.max(2,Math.round((today-start)/86400000)+1);
     const deltas={};
     const addDelta=(iso,amt)=>{if(!amt)return;deltas[iso]=(deltas[iso]||0)+amt;};
     const spreadMonth=(year,month,amt)=>{
@@ -834,10 +859,11 @@
       const next=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i+1);
       values[i]=values[i+1]-(deltas[localDateStr(next)]||0);
     }
+    const shortLabel=!!RANGE_LABEL[range]&&['1D','1W','1M','3M','6M'].includes(range);
     return values.map((v,i)=>{
       const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
       const full=formatDateLong(d);
-      const label=range<=6?(d.getMonth()+1)+'/'+d.getDate():(lang==='en'?EN_MONTHS[d.getMonth()]+' '+String(d.getFullYear()).slice(2):d.getFullYear()+'/'+String(d.getMonth()+1));
+      const label=shortLabel?(d.getMonth()+1)+'/'+d.getDate():(lang==='en'?EN_MONTHS[d.getMonth()]+' '+String(d.getFullYear()).slice(2):d.getFullYear()+'/'+String(d.getMonth()+1));
       return {label,value:round2(v),full};
     });
   }
@@ -864,6 +890,11 @@
     const step=Math.ceil(pts.length/6);
     pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) labels+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="#7f95b5" font-size="10">'+p.label+'</text>'; });
     const last=pts[pts.length-1];
+    const base=pts[0].value;
+    const pct=base?((last.value-base)/base*100):0;
+    const pctText=(pct>=0?'+':'')+pct.toFixed(1)+'%';
+    const up=pct>=0;
+    $('#netDelta').innerHTML='<span class="delta '+(up?'up':'down')+'">'+ico(up?'up':'down','currentColor',13)+pctText+' · '+t(RANGE_LABEL[range]||RANGE_LABEL['1Y'])+'</span>';
     const svg='<svg viewBox="0 0 '+W+' '+H+'" id="netSvg">'+
       '<defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".38"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>'+
       grid+'<path d="'+area+'" fill="url(#areaG)"/>'+
@@ -946,13 +977,12 @@
 
   function render(){
     const tot=totals();
-    const pts=history(24);const base=pts[0].value;const growth=(pts.length>1&&base!==0)?(pts[pts.length-1].value/base-1)*100:0;
+    const pts=history('2Y');const base=pts[0].value;const growth=(pts.length>1&&base!==0)?(pts[pts.length-1].value/base-1)*100:0;
     const growthText=(growth>=0?'+':'')+growth.toFixed(1)+'%';
     $('#sideNetWorth').textContent=money(tot.net);
     $('#sideDelta').innerHTML=ico(growth>=0?'up':'down',growth>=0?'#34d399':'#f87171',12)+' '+t('last2YearsShort')+' '+growthText;
     $('#netValue').textContent=money(tot.net);
-    $('#netDelta').innerHTML='<span class="delta '+(growth>=0?'up':'down')+'">'+ico(growth>=0?'up':'down','currentColor',13)+growthText+' · '+t('last2Years')+'</span>';
-    netChart(Number(document.querySelector('.range.active').dataset.range));
+    netChart(activeRange());
 
     const alloc=allocation();
     donut($('#donutMain'),alloc,tot.asset,t('totalAssetsLabel'));
@@ -1272,7 +1302,7 @@
     const range=e.target.closest('[data-range]');
     if(range){
       document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));
-      range.classList.add('active');netChart(Number(range.dataset.range));return;
+      range.classList.add('active');netChart(range.dataset.range);return;
     }
     const btn=e.target.closest('[data-action]');if(!btn)return;
     const act=btn.dataset.action,id=btn.dataset.id;
