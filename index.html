@@ -244,6 +244,10 @@
   .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
   .btn-danger{background:var(--down);box-shadow:none}
+  .tut-text{font-size:13px;color:var(--ink-2);line-height:1.6;margin:14px 0 0}
+  .tut-dots{display:flex;gap:6px;margin:18px 0 0}
+  .tut-dots i{width:7px;height:7px;border-radius:50%;background:#dbe3ef}
+  .tut-dots i.on{background:var(--brand)}
 
   .toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:11px;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:200}
   .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -441,6 +445,7 @@
   </main>
 </div>
 
+<div class="overlay" id="tutorial"></div>
 <div class="overlay" id="overlay"></div>
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
@@ -509,37 +514,10 @@
   }
 
   const DEFAULT_DATA = {
-    accounts:[
-      {id:'a1',side:'asset',cat:'cash',name:'招商银行 · 活期',note:'日常账户',value:186420},
-      {id:'a2',side:'asset',cat:'cash',name:'货币基金',note:'应急储备',value:128000},
-      {id:'a3',side:'asset',cat:'stocks',name:'沪深300指数基金',note:'长期定投',value:342800},
-      {id:'a4',side:'asset',cat:'stocks',name:'美股科技组合',note:'券商账户',value:218500},
-      {id:'a5',side:'asset',cat:'bonds',name:'国债与债券基金',note:'稳健配置',value:156000},
-      {id:'a6',side:'asset',cat:'realestate',name:'自住房产（估值）',note:'按市场估值',value:2680000},
-      {id:'a7',side:'asset',cat:'retirement',name:'养老金账户',note:'长期锁定',value:386000},
-      {id:'a8',side:'asset',cat:'crypto',name:'数字资产',note:'高风险配置',value:62400},
-      {id:'l1',side:'liability',cat:'mortgage',name:'住房贷款余额',note:'等额本息',value:1120000},
-      {id:'l2',side:'liability',cat:'credit',name:'信用卡待还款',note:'本月账单',value:12800},
-      {id:'l3',side:'liability',cat:'autoloan',name:'汽车贷款',note:'剩余 24 期',value:86500}
-    ],
-    cashflow:[
-      {m:'1月',income:45200,expense:23400},{m:'2月',income:46800,expense:25800},
-      {m:'3月',income:44100,expense:22100},{m:'4月',income:47900,expense:26900},
-      {m:'5月',income:46200,expense:24400},{m:'6月',income:48600,expense:21340}
-    ],
-    goals:[
-      {id:'g1',name:'应急基金',target:200000,current:168000,color:'#10b981',icon:'save'},
-      {id:'g2',name:'购房首付',target:800000,current:520000,color:'#6366f1',icon:'realestate'},
-      {id:'g3',name:'退休储备',target:2000000,current:386000,color:'#0ea5a4',icon:'retirement'},
-      {id:'g4',name:'年度旅行',target:100000,current:68000,color:'#f59e0b',icon:'target'}
-    ],
-    transactions:[
-      {name:'工资入账',cat:'收入',date:'今天',amount:48600},
-      {name:'指数基金定投',cat:'投资',date:'昨天',amount:-10000},
-      {name:'住房贷款还款',cat:'居住',date:'6月 18日',amount:-8920},
-      {name:'超市采购',cat:'日常',date:'6月 17日',amount:-826.5},
-      {name:'信用卡还款',cat:'转账',date:'6月 16日',amount:-12800}
-    ]
+    accounts:[],
+    cashflow:[],
+    goals:[],
+    transactions:[]
   };
 
   const STORE='wealthscope_v1';
@@ -612,6 +590,10 @@
       resetSample:'重置为示例数据',resetSampleMsg:'这将清除你当前的所有修改，恢复初始示例数据。',
       displayLanguage:'显示语言',languageHint:'选择界面显示语言，设置会随数据自动保存。',zhLabel:'中文（简体）',enLabel:'English',
       currencyLabel:'货币单位',currencyHint:'选择金额显示单位，仅更改符号与标签，不自动换算汇率。',currencyChanged:'已切换货币单位',settingsSaved:'设置已保存',
+      tut1Title:'欢迎使用 WealthScope',tut1Text:'所有数据只保存在本机，不需要账号，也不会上传云端。',
+      tut2Title:'从账户开始',tut2Text:'先添加资产与负债，再记录现金流、目标和交易；填一半的表单也会自动保存草稿。',
+      tut3Title:'数据由你掌控',tut3Text:'侧栏可以导出 / 导入备份，设置里可切换界面语言与货币单位。',
+      skip:'跳过',next:'下一步',startUsing:'开始使用',
       fieldName:'名称',namePlaceholder:'例如：指数基金账户',fieldType:'类型',asset:'资产',liability:'负债',
       fieldCategory:'类别',fieldAmount:'金额（{cur}）',fieldNote:'备注',notePlaceholder:'选填',
       fieldGoalName:'目标名称',goalNamePlaceholder:'例如：换新电脑',fieldTarget:'目标金额（{cur}）',fieldCurrent:'当前金额（{cur}）',
@@ -677,6 +659,10 @@
       resetSample:'Reset to Sample Data',resetSampleMsg:'This will erase all your changes and restore the initial sample data.',
       displayLanguage:'Display Language',languageHint:'Choose the interface language. Your choice is saved with your data.',zhLabel:'中文（简体）',enLabel:'English',
       currencyLabel:'Currency Unit',currencyHint:'Choose the display currency. Only the symbol and labels change; amounts are not converted.',currencyChanged:'Currency updated',settingsSaved:'Settings saved',
+      tut1Title:'Welcome to WealthScope',tut1Text:'Everything stays on your device. No account, no cloud, no uploads.',
+      tut2Title:'Start with your accounts',tut2Text:'Add assets and liabilities, then track cash flow, goals and transactions. Half-filled forms are saved as drafts.',
+      tut3Title:'Your data stays yours',tut3Text:'Use Export / Import Backup in the sidebar to move your data. Settings has language and currency options.',
+      skip:'Skip',next:'Next',startUsing:'Get Started',
       fieldName:'Name',namePlaceholder:'e.g. Index Fund Account',fieldType:'Type',asset:'Asset',liability:'Liability',
       fieldCategory:'Category',fieldAmount:'Amount ({cur})',fieldNote:'Note',notePlaceholder:'Optional',
       fieldGoalName:'Goal Name',goalNamePlaceholder:'e.g. New Laptop',fieldTarget:'Target Amount ({cur})',fieldCurrent:'Current Amount ({cur})',
@@ -726,6 +712,7 @@
     applyStaticI18n();
     $('#pageTitle').textContent=t(document.querySelector('.nav-item[data-view].active')?.dataset.view||'dashboard');
     $('#today').textContent=formatDateLong(new Date());
+    renderTutorial();
   }
   function updateSaveStatus(ok){
     const el=$('#saveStatus');if(!el)return;
@@ -1176,6 +1163,27 @@
     openModal(title,'<p style="font-size:13px;color:var(--ink-2);margin:0">'+msg+'</p>',onOk,t('confirmDelete'),true);
   }
 
+  const TUTORIAL_STORE='wealthscope_tutorial_done';
+  const TUTORIAL_STEPS=[['tut1Title','tut1Text'],['tut2Title','tut2Text'],['tut3Title','tut3Text']];
+  let tutorialStep=0;
+  function renderTutorial(){
+    const el=$('#tutorial');if(!el||!el.classList.contains('show'))return;
+    const s=TUTORIAL_STEPS[tutorialStep];
+    el.innerHTML='<div class="modal"><div class="modal-title">'+t(s[0])+'</div>'+
+      '<p class="tut-text">'+t(s[1])+'</p>'+
+      '<div class="tut-dots">'+TUTORIAL_STEPS.map((_,i)=>'<i class="'+(i===tutorialStep?'on':'')+'"></i>').join('')+'</div>'+
+      '<div class="modal-foot"><button type="button" class="btn-ghost" data-tutorial="skip">'+t('skip')+'</button>'+
+      '<button type="button" class="btn-primary" data-tutorial="next">'+t(tutorialStep===TUTORIAL_STEPS.length-1?'startUsing':'next')+'</button></div></div>';
+  }
+  function showTutorial(){
+    try{if(localStorage.getItem(TUTORIAL_STORE))return;}catch(e){}
+    tutorialStep=0;$('#tutorial').classList.add('show');renderTutorial();
+  }
+  function endTutorial(){
+    try{localStorage.setItem(TUTORIAL_STORE,'1');}catch(e){}
+    $('#tutorial').classList.remove('show');$('#tutorial').innerHTML='';
+  }
+
   function assetForm(a){
     a=a||{side:'asset',cat:'cash',name:'',note:'',value:''};
     return '<div class="field"><label>'+t('fieldName')+'</label><input name="name" required value="'+esc(a.name)+'" placeholder="'+t('namePlaceholder')+'"></div>'+
@@ -1335,6 +1343,12 @@
   }
 
   document.addEventListener('click',e=>{
+    const tut=e.target.closest('[data-tutorial]');
+    if(tut){
+      if(tut.dataset.tutorial==='skip'||tutorialStep===TUTORIAL_STEPS.length-1)endTutorial();
+      else {tutorialStep++;renderTutorial();}
+      return;
+    }
     if(!e.target.closest('#sidebar')&&!e.target.closest('[data-action="menu"]'))$('#sidebar').classList.remove('open');
     const nav=e.target.closest('[data-view]');
     if(nav){switchView(nav.dataset.view);return;}
@@ -1401,6 +1415,7 @@
 
   applyLangUI();
   render();
+  showTutorial();
   function restoreDraft(saved){
     if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
       draftCache=saved;

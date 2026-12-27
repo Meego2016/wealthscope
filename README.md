@@ -4,7 +4,7 @@
 >
 > Fully local personal finance dashboard · Web + Electron desktop + Android / iOS mobile · Data stays on your machine
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.5-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![Version](https://img.shields.io/badge/version-1.1.6-blue.svg)](package.json) · [在线试用 / Live Demo](https://meego2016.github.io/wealthscope/)
 
 ---
 
@@ -41,9 +41,9 @@ WealthScope 是一个注重隐私的本地个人资产管理工具。它以「�
 - **移动端**：基于 Capacitor 的 Android / iOS 原生应用，数据保存在设备本地
 - **iPhone 主屏幕 PWA**：通过 GitHub Pages 在线打开并「添加到主屏幕」，无需安装或开发者账号
 
-各形态共享同一套前端与交互逻辑，支持自动保存、表单草稿恢复、JSON 备份导入导出；数据只落在本地磁盘或设备存储，重启不会丢失。
+各形态共享同一套前端与交互逻辑，支持自动保存、表单草稿恢复、JSON 备份导入导出；数据只落在本地磁盘或设备存储，重启不会丢失。首次启动不预置任何数据，会先显示一个可跳过的简短教程。
 
-> **English**: WealthScope is a privacy-focused, fully local personal asset management tool. It builds a complete picture of your finances across five dimensions — assets, liabilities, cash flow, goals, and transactions — with all data stored on your machine, no cloud service, and no account required. Available as a web app, an Electron desktop app, Capacitor-based Android/iOS apps, and an iPhone home-screen PWA, all sharing the same frontend with auto-save, draft recovery, and JSON backup import/export.
+> **English**: WealthScope is a privacy-focused, fully local personal asset management tool. It builds a complete picture of your finances across five dimensions — assets, liabilities, cash flow, goals, and transactions — with all data stored on your machine, no cloud service, and no account required. Available as a web app, an Electron desktop app, Capacitor-based Android/iOS apps, and an iPhone home-screen PWA, all sharing the same frontend with auto-save, draft recovery, and JSON backup import/export. First launch starts with an empty dataset and a skippable tutorial.
 
 ---
 
@@ -168,7 +168,7 @@ GitHub Pages 已部署上线：**https://meego2016.github.io/wealthscope/**
 ├── package.json             # 依赖、脚本与打包配置
 ├── .npmrc                   # 国内镜像配置
 ├── .gitignore
-├── wealthscope-data.json    # 示例数据（首启动种子）
+├── wealthscope-data.json    # 空数据（首启动无示例数据）
 └── wealthscope-draft.json   # 草稿种子文件
 ```
 
