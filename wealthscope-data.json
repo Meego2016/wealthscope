@@ -4,9 +4,9 @@
       "id": "a1",
       "side": "asset",
       "cat": "cash",
-      "name": "民生银行 · 活期",
+      "name": "招商银行 · 活期",
       "note": "日常账户",
-      "value": 2100
+      "value": 186420
     },
     {
       "id": "a2",
@@ -14,7 +14,7 @@
       "cat": "cash",
       "name": "货币基金",
       "note": "应急储备",
-      "value": 0
+      "value": 128000
     },
     {
       "id": "a3",
@@ -22,15 +22,15 @@
       "cat": "stocks",
       "name": "沪深300指数基金",
       "note": "长期定投",
-      "value": 0
+      "value": 342800
     },
     {
       "id": "a4",
       "side": "asset",
       "cat": "stocks",
-      "name": "美股指数基金",
+      "name": "美股科技组合",
       "note": "券商账户",
-      "value": 5419
+      "value": 218500
     },
     {
       "id": "a5",
@@ -38,7 +38,7 @@
       "cat": "bonds",
       "name": "国债与债券基金",
       "note": "稳健配置",
-      "value": 10000
+      "value": 156000
     },
     {
       "id": "a6",
@@ -46,7 +46,7 @@
       "cat": "realestate",
       "name": "自住房产（估值）",
       "note": "按市场估值",
-      "value": 2549191.68
+      "value": 2680000
     },
     {
       "id": "a7",
@@ -54,7 +54,7 @@
       "cat": "retirement",
       "name": "养老金账户",
       "note": "长期锁定",
-      "value": 71361.68
+      "value": 386000
     },
     {
       "id": "a8",
@@ -62,10 +62,65 @@
       "cat": "crypto",
       "name": "数字资产",
       "note": "高风险配置",
-      "value": 0
+      "value": 62400
+    },
+    {
+      "id": "l1",
+      "side": "liability",
+      "cat": "mortgage",
+      "name": "住房贷款余额",
+      "note": "等额本息",
+      "value": 1120000
+    },
+    {
+      "id": "l2",
+      "side": "liability",
+      "cat": "credit",
+      "name": "信用卡待还款",
+      "note": "本月账单",
+      "value": 12800
+    },
+    {
+      "id": "l3",
+      "side": "liability",
+      "cat": "autoloan",
+      "name": "汽车贷款",
+      "note": "剩余 24 期",
+      "value": 86500
     }
   ],
-  "cashflow": [],
+  "cashflow": [
+    {
+      "m": "1月",
+      "income": 45200,
+      "expense": 23400
+    },
+    {
+      "m": "2月",
+      "income": 46800,
+      "expense": 25800
+    },
+    {
+      "m": "3月",
+      "income": 44100,
+      "expense": 22100
+    },
+    {
+      "m": "4月",
+      "income": 47900,
+      "expense": 26900
+    },
+    {
+      "m": "5月",
+      "income": 46200,
+      "expense": 24400
+    },
+    {
+      "m": "6月",
+      "income": 48600,
+      "expense": 21340
+    }
+  ],
   "goals": [
     {
       "id": "g1",
@@ -100,5 +155,36 @@
       "icon": "target"
     }
   ],
-  "transactions": []
+  "transactions": [
+    {
+      "name": "工资入账",
+      "cat": "收入",
+      "date": "今天",
+      "amount": 48600
+    },
+    {
+      "name": "指数基金定投",
+      "cat": "投资",
+      "date": "昨天",
+      "amount": -10000
+    },
+    {
+      "name": "住房贷款还款",
+      "cat": "居住",
+      "date": "6月 18日",
+      "amount": -8920
+    },
+    {
+      "name": "超市采购",
+      "cat": "日常",
+      "date": "6月 17日",
+      "amount": -826.5
+    },
+    {
+      "name": "信用卡还款",
+      "cat": "转账",
+      "date": "6月 16日",
+      "amount": -12800
+    }
+  ]
 }

@@ -499,12 +499,13 @@
     ]
   };
   function catOf(side,key){
-    const list=CATS[side]||CATS.asset;
+    const list=Object.prototype.hasOwnProperty.call(CATS,side)?CATS[side]:CATS.asset;
     const found=list.find(c=>c.key===key);
     return found?{key:found.key,name:t('cat_'+found.key),color:found.color}:{key:key,name:key,color:'#94a3b8'};
   }
   function catOptions(side,selected){
-    return CATS[side].map(c=>'<option value="'+c.key+'"'+(selected===c.key?' selected':'')+'>'+t('cat_'+c.key)+'</option>').join('');
+    const list=Object.prototype.hasOwnProperty.call(CATS,side)?CATS[side]:CATS.asset;
+    return list.map(c=>'<option value="'+c.key+'"'+(selected===c.key?' selected':'')+'>'+t('cat_'+c.key)+'</option>').join('');
   }
 
   const DEFAULT_DATA = {
@@ -543,11 +544,16 @@
 
   const STORE='wealthscope_v1';
   const cloneDefault=()=>JSON.parse(JSON.stringify(DEFAULT_DATA));
+  const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  const validDataShape=d=>d&&Array.isArray(d.accounts)&&Array.isArray(d.goals)&&
+    d.accounts.every(a=>isObj(a)&&(a.side==='asset'||a.side==='liability'))&&d.goals.every(isObj)&&
+    (!d.cashflow||(Array.isArray(d.cashflow)&&d.cashflow.every(isObj)))&&
+    (!d.transactions||(Array.isArray(d.transactions)&&d.transactions.every(isObj)));
   let data;
   try{
     const raw=localStorage.getItem(STORE);
     data=raw?JSON.parse(raw):cloneDefault();
-    if(!data.accounts||!data.goals) throw new Error('bad');
+    if(!validDataShape(data)) throw new Error('bad');
   }catch(e){ data=cloneDefault(); }
   if(!Array.isArray(data.cashflow)) data.cashflow=cloneDefault().cashflow;
   if(!Array.isArray(data.transactions)) data.transactions=cloneDefault().transactions;
@@ -619,7 +625,7 @@
       monthAdded:'已添加月份',monthUpdated:'已更新收支',monthDeleted:'已删除月份',noMonthToEdit:'暂无可编辑的月份',
       txAdded:'已添加交易',txUpdated:'已更新交易',txDeleted:'已删除交易',
       backupImported:'备份已导入',importFailed:'导入失败：',badFormat:'文件格式不正确',dataExported:'数据已导出',
-      sampleRestored:'已恢复示例数据',storageFail:'无法连接本地存储服务，数据仅保存在当前浏览器',
+      sampleRestored:'已恢复示例数据',storageFail:'无法连接本地存储服务，数据仅保存在当前浏览器',conflict:'另一个标签页更新了数据，已载入最新内容',
       langChanged:'已切换为中文',
       m1:'1月',m2:'2月',m3:'3月',m4:'4月',m5:'5月',m6:'6月',m7:'7月',m8:'8月',m9:'9月',m10:'10月',m11:'11月',m12:'12月',
       txIncome:'收入',txDaily:'日常',txInvest:'投资',txHousing:'居住',txTransfer:'转账',txOther:'其他'
@@ -684,14 +690,14 @@
       monthAdded:'Month added',monthUpdated:'Monthly figures updated',monthDeleted:'Month deleted',noMonthToEdit:'No month to edit',
       txAdded:'Transaction added',txUpdated:'Transaction updated',txDeleted:'Transaction deleted',
       backupImported:'Backup imported',importFailed:'Import failed: ',badFormat:'Invalid file format',dataExported:'Data exported',
-      sampleRestored:'Sample data restored',storageFail:'Local storage service unavailable — data is only saved in this browser',
+      sampleRestored:'Sample data restored',storageFail:'Local storage service unavailable — data is only saved in this browser',conflict:'Another tab updated the data. Latest data loaded.',
       langChanged:'Switched to English',
       m1:'Jan',m2:'Feb',m3:'Mar',m4:'Apr',m5:'May',m6:'Jun',m7:'Jul',m8:'Aug',m9:'Sep',m10:'Oct',m11:'Nov',m12:'Dec',
       txIncome:'Income',txDaily:'Daily',txInvest:'Investment',txHousing:'Housing',txTransfer:'Transfer',txOther:'Other'
     }
   };
   function t(k,vals){
-    let s=(I18N[lang]&&I18N[lang][k])||I18N.zh[k]||k;
+    let s=(I18N[lang]&&I18N[lang][k])||I18N.en[k]||I18N.zh[k]||k;
     if(s.includes('{cur}'))s=s.replace(/\{cur\}/g,currency);
     if(vals)Object.keys(vals).forEach(key=>{s=s.replace(new RegExp('\\{'+key+'\\}','g'),vals[key]);});
     return s;
@@ -728,7 +734,7 @@
   }
   // 移动端（Capacitor）用原生本地存储；浏览器 / Electron 继续读写本地 Node 服务
   const nativeStore=(window.WealthScopeNative&&window.WealthScopeNative.isNative)?window.WealthScopeNative:null;
-  let staticMode=false; // 静态托管（如 GitHub Pages）无 Node 服务时，仅用 localStorage
+  let staticMode=false,dataRev=''; // 静态托管（如 GitHub Pages）无 Node 服务时，仅用 localStorage
   // 本地存储即时回退；同时串行写入磁盘文件，重启浏览器也不会丢
   let saveChain=Promise.resolve();
   function save(){
@@ -742,14 +748,32 @@
     }
     if(staticMode){updateSaveStatus(true);return Promise.resolve();}
     saveChain=saveChain.then(()=>fetch('/api/data',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:snapshot
+      method:'POST',headers:{'Content-Type':'application/json','If-Match':dataRev},body:snapshot
     })).then(r=>{
+      if(r.status===409){
+        updateSaveStatus(false);
+        return fetch('/api/data',{cache:'no-store'}).then(x=>{
+          if(!x.ok)throw new Error('reload failed');
+          dataRev=x.headers.get('X-Data-Rev')||'';return x.json();
+        }).then(d=>{restoreData(d);toast(t('conflict'));return true;}).catch(()=>true);
+      }
       if(!r.ok)throw new Error('save failed');
+      dataRev=r.headers.get('X-Data-Rev')||dataRev;
       updateSaveStatus(true);
-    }).catch(()=>{updateSaveStatus(false);toast(t('saveFileFail'));});
+      return false;
+    }).catch(()=>{updateSaveStatus(false);toast(t('saveFileFail'));return false;});
     return saveChain;
   }
 
+  window.addEventListener('storage',e=>{
+    if(e.key!==STORE||!e.newValue)return;
+    try{const next=JSON.parse(e.newValue);if(validDataShape(next)){
+      data=next;
+      if(CURRENCIES[next.currency])currency=next.currency;
+      if(next.lang==='en'||next.lang==='zh')lang=next.lang;
+      applyLangUI();render();
+    }}catch(err){}
+  });
   const $=s=>document.querySelector(s);
   const round2=n=>Math.round((Number(n)||0)*100)/100;
   const fmt2=n=>Math.abs(Number(n)||0).toLocaleString(lang==='en'?'en-US':'zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -837,7 +861,7 @@
   function history(range){
     const today=new Date();today.setHours(0,0,0,0);
     const start=(RANGE_START[range]||RANGE_START['1Y'])(today);
-    const days=Math.max(2,Math.round((today-start)/86400000)+1);
+    const days=Math.max(2,Math.round((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);
     const deltas={};
     const addDelta=(iso,amt)=>{if(!amt)return;deltas[iso]=(deltas[iso]||0)+amt;};
     const spreadMonth=(year,month,amt)=>{
@@ -876,8 +900,8 @@
   }
 
   /* ---------------- charts ---------------- */
-  function netChart(range){
-    const pts=history(range);
+  function netChart(range,points){
+    const pts=points||history(range);
     const W=760,H=250,L=64,R=14,T=18,B=32;
     const vals=pts.map(p=>p.value);
     let min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
@@ -948,8 +972,8 @@
       '<div class="donut-center"><div class="l">'+centerLabel+'</div><div class="v">'+compact(total)+'</div></div>';
   }
 
-  function cashChart(el){
-    const rows=cashflowSeries();
+  function cashChart(el,rows){
+    rows=rows||cashflowSeries();
     if(!rows.length){el.innerHTML='<div class="empty">'+t('emptyChart')+'</div>';return;}
     const W=700,H=224,L=64,R=12,T=18,B=32;
     const max=Math.max.apply(null,rows.map(r=>Math.max(r.income,r.expense)))*1.12||1;
@@ -986,10 +1010,11 @@
     const tot=totals();
     const pts=history('2Y');const base=pts[0].value;const growth=(pts.length>1&&base!==0)?(pts[pts.length-1].value/base-1)*100:0;
     const growthText=(growth>=0?'+':'')+growth.toFixed(1)+'%';
+    const active=activeRange();
     $('#sideNetWorth').textContent=money(tot.net);
     $('#sideDelta').innerHTML=ico(growth>=0?'up':'down',growth>=0?'#34d399':'#f87171',12)+' '+t('last2YearsShort')+' '+growthText;
     $('#netValue').textContent=money(tot.net);
-    netChart(activeRange());
+    netChart(active,active==='2Y'?pts:null);
 
     const alloc=allocation();
     donut($('#donutMain'),alloc,tot.asset,t('totalAssetsLabel'));
@@ -1013,7 +1038,7 @@
       topAssets.map(a=>{const c=catOf(a.side,a.cat);return '<tr><td><div class="asset-cell"><div class="asset-ico" style="background:'+tint(c.color,.12)+';color:'+c.color+'">'+ico(c.key,c.color)+'</div><div><div class="asset-name">'+esc(a.name)+'</div><div class="asset-note">'+esc(a.note)+'</div></div></div></td><td class="hide-sm"><span class="tag">'+esc(c.name)+'</span></td><td class="num">'+money(a.value)+'</td></tr>';}).join('')+'</tbody></table>';
 
     $('#previewGoals').innerHTML=data.goals.slice(0,3).map(g=>goalRow(g)).join('');
-    cashChart($('#cashChartDash'));
+    cashChart($('#cashChartDash'),cfRows);
 
     // assets view
     const catMap={};
@@ -1033,7 +1058,7 @@
     $('#assetTable').innerHTML=accountTable();
 
     // cashflow view
-    cashChart($('#cashChartFull'));
+    cashChart($('#cashChartFull'),cfRows);
     $('#flowBreakdown').innerHTML=
       '<div class="flow-stat"><span class="l">'+t('income')+'</span><span class="r pos">'+money(cf.income)+'</span></div>'+
       '<div class="flow-stat"><span class="l">'+t('expense')+'</span><span class="r neg">'+money(cf.expense)+'</span></div>'+
@@ -1270,7 +1295,7 @@
     reader.onload=()=>{
       try{
         const parsed=JSON.parse(reader.result);
-        if(!parsed||!Array.isArray(parsed.accounts)||!Array.isArray(parsed.goals))throw new Error(t('badFormat'));
+        if(!parsed||!validDataShape(parsed))throw new Error(t('badFormat'));
         const base=cloneDefault();
         data=Object.assign(base,parsed);
         if(!Array.isArray(data.cashflow))data.cashflow=base.cashflow;
@@ -1304,8 +1329,8 @@
       const langChanged=nextLang!==lang,curChanged=nextCur!==currency;
       lang=nextLang;data.lang=nextLang;
       currency=nextCur;data.currency=nextCur;
-      save();applyLangUI();render();
-      toast(t(langChanged?'langChanged':curChanged?'currencyChanged':'settingsSaved'));
+      applyLangUI();render();
+      save().then(conflicted=>{if(!conflicted)toast(t(langChanged?'langChanged':curChanged?'currencyChanged':'settingsSaved'));});
     },t('save'));
   }
 
@@ -1383,7 +1408,7 @@
     }
   }
   function restoreData(server){
-    if(server&&Array.isArray(server.accounts)&&Array.isArray(server.goals)){
+    if(server&&validDataShape(server)){
       data=server;
       if(!Array.isArray(data.cashflow))data.cashflow=cloneDefault().cashflow;
       if(!Array.isArray(data.transactions))data.transactions=cloneDefault().transactions;
@@ -1399,15 +1424,20 @@
   if(nativeStore){
     nativeStore.get('wealthscope_draft').then(v=>{try{restoreDraft(v?JSON.parse(v):null);}catch(e){}}).catch(()=>{});
     nativeStore.get('wealthscope_data')
-      .then(v=>restoreData(v?JSON.parse(v):null))
+      .then(v=>{let d=null;try{d=v?JSON.parse(v):null;}catch(e){}restoreData(d);})
       .catch(()=>{updateSaveStatus(false);toast(t('storageFail'));});
   }else{
     // 草稿也从磁盘恢复（填一半时重启浏览器不会丢）
     fetch('/api/draft',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(restoreDraft).catch(()=>{});
     // 以磁盘文件为准恢复（localStorage 在浏览器重启后可能被清空）
     fetch('/api/data',{cache:'no-store'})
-      .then(r=>{if(!r.ok)throw new Error('no-api');return r.json();})
-      .then(restoreData)
+      .then(r=>{
+        if(r.status===500){staticMode=true;updateSaveStatus(false);toast(t('storageFail'));return null;}
+        if(!r.ok)throw new Error('no-api');
+        dataRev=r.headers.get('X-Data-Rev')||'';
+        return r.json();
+      })
+      .then(d=>{if(d)restoreData(d);})
       .catch(()=>{staticMode=true;updateSaveStatus(true);});
   }
 })();

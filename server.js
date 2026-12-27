@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -12,11 +13,12 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
-function sendJSON(res, code, obj) {
+function sendJSON(res, code, obj, extraHeaders = {}) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders });
   res.end(body);
 }
+const revOf = d => crypto.createHash('sha1').update(JSON.stringify(d)).digest('hex').slice(0, 16);
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -27,8 +29,15 @@ function readBody(req) {
   });
 }
 
+function isRecord(x) {
+  return x && typeof x === 'object' && !Array.isArray(x);
+}
 function validData(d) {
-  return d && Array.isArray(d.accounts) && Array.isArray(d.goals);
+  return d && Array.isArray(d.accounts) && Array.isArray(d.goals) &&
+    d.accounts.every(a => isRecord(a) && (a.side === 'asset' || a.side === 'liability')) &&
+    d.goals.every(isRecord) &&
+    (d.cashflow === undefined || (Array.isArray(d.cashflow) && d.cashflow.every(isRecord))) &&
+    (d.transactions === undefined || (Array.isArray(d.transactions) && d.transactions.every(isRecord)));
 }
 
 /**
@@ -51,6 +60,10 @@ function createAppServer(options = {}) {
       sendJSON(res, 400, { ok: false, error: 'bad request' });
       return;
     }
+    if (pathname.includes('\0')) {
+      sendJSON(res, 400, { ok: false, error: 'bad request' });
+      return;
+    }
 
     if (pathname === '/api/data' || pathname === '/api/draft') {
       const isDraft = pathname === '/api/draft';
@@ -62,7 +75,7 @@ function createAppServer(options = {}) {
           try {
             const parsed = JSON.parse(txt);
             if (!check(parsed)) throw new Error('bad data');
-            sendJSON(res, 200, parsed);
+            sendJSON(res, 200, parsed, { 'X-Data-Rev': revOf(parsed) });
           } catch (e) {
             sendJSON(res, 500, { ok: false, error: 'corrupt data file' });
           }
@@ -76,14 +89,25 @@ function createAppServer(options = {}) {
         try { parsed = JSON.parse(body); } catch (e) { sendJSON(res, 400, { ok: false, error: 'invalid json' }); return; }
         if (!check(parsed)) { sendJSON(res, 400, { ok: false, error: 'invalid data' }); return; }
         // 先写临时文件再重命名，避免写到一半崩溃导致数据文件损坏
-        const tmp = file + '.tmp';
-        fs.writeFile(tmp, JSON.stringify(parsed, null, 2), 'utf8', err => {
-          if (err) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
-          fs.rename(tmp, file, err2 => {
-            if (err2) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
-            sendJSON(res, 200, { ok: true });
+        const writeData = () => {
+          const tmp = file + '.' + process.pid + '.' + Date.now() + '.' + Math.random().toString(36).slice(2) + '.tmp';
+          fs.writeFile(tmp, JSON.stringify(parsed, null, 2), 'utf8', err => {
+            if (err) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
+            fs.rename(tmp, file, err2 => {
+              if (err2) { sendJSON(res, 500, { ok: false, error: 'write failed' }); return; }
+              sendJSON(res, 200, { ok: true }, { 'X-Data-Rev': revOf(parsed) });
+            });
           });
-        });
+        };
+        const expected = req.headers['if-match'];
+        if (!isDraft && expected) {
+          fs.readFile(file, 'utf8', (err, txt) => {
+            let current = '';
+            try { current = revOf(JSON.parse(txt)); } catch (e) { /* no usable file yet */ }
+            if (current && current !== expected) { sendJSON(res, 409, { ok: false, error: 'conflict' }); return; }
+            writeData();
+          });
+        } else writeData();
         return;
       }
       sendJSON(res, 405, { ok: false, error: 'method not allowed' });

@@ -22,7 +22,8 @@ jobs:
           scope: '@meego2016'
       - name: Prepare scoped npm package
         run: |
-          mkdir -p pkg
+          mkdir -p pkg/docs
+          cp -r docs/screenshots pkg/docs/
           cp index.html main.js server.js manifest.json icon.png README.md LICENSE pkg/
           node -e "
             const fs = require('fs');
@@ -38,7 +39,7 @@ jobs:
                 url: 'https://github.com/Meego2016/wealthscope.git'
               },
               publishConfig: { registry: 'https://npm.pkg.github.com' },
-              files: ['index.html', 'main.js', 'server.js', 'manifest.json', 'icon.png', 'README.md', 'LICENSE']
+              files: ['index.html', 'main.js', 'server.js', 'manifest.json', 'icon.png', 'README.md', 'LICENSE', 'docs/screenshots/*.png']
             };
             fs.writeFileSync('pkg/package.json', JSON.stringify(pkg, null, 2) + '\n');
           "

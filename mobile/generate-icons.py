@@ -35,10 +35,7 @@ def main() -> None:
     assets.mkdir(parents=True, exist_ok=True)
     icon.save(assets / "icon.png")
     icon.save(ROOT / "icon.png")
-    (ROOT / "www").mkdir(parents=True, exist_ok=True)
-    icon.save(ROOT / "www" / "icon.png")
     icon.save(ROOT / "ios" / "App" / "App" / "Assets.xcassets" / "AppIcon.appiconset" / "AppIcon-512@2x.png")
-    (ROOT / "www" / "manifest.json").write_text((ROOT / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8")
 
     mipmaps = {
         "mdpi": 48,

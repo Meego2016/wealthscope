@@ -44,30 +44,30 @@ function startServer() {
 function buildMenu() {
   const template = [
     {
-      label: '文件',
+      label: 'File',
       submenu: [
-        { label: '打开数据文件夹', click: () => shell.openPath(DATA_DIR) },
+        { label: 'Open Data Folder', click: () => shell.openPath(DATA_DIR) },
         { type: 'separator' },
-        { role: 'quit', label: '退出' }
+        { role: 'quit', label: 'Quit' }
       ]
     },
     {
-      label: '视图',
+      label: 'View',
       submenu: [
-        { role: 'reload', label: '重新加载' },
-        { role: 'toggleDevTools', label: '开发者工具' }
+        { role: 'reload', label: 'Reload' },
+        { role: 'toggleDevTools', label: 'Toggle Developer Tools' }
       ]
     },
     {
-      label: '帮助',
+      label: 'Help',
       submenu: [
         {
-          label: '关于 WealthScope',
+          label: 'About WealthScope',
           click: () => dialog.showMessageBox(mainWindow, {
             type: 'info',
-            title: '关于',
-            message: 'WealthScope · 个人资产全景',
-            detail: '桌面版 v' + app.getVersion() + '\n数据保存在：' + DATA_DIR
+            title: 'About',
+            message: 'WealthScope · Personal Finance Overview',
+            detail: 'Desktop v' + app.getVersion() + '\nData folder: ' + DATA_DIR
           })
         }
       ]
@@ -82,7 +82,7 @@ function createWindow(url) {
     height: 920,
     minWidth: 980,
     minHeight: 640,
-    title: 'WealthScope · 个人资产全景',
+    title: 'WealthScope · Personal Finance Overview',
     backgroundColor: '#f4f6fb',
     show: false,
     webPreferences: {
